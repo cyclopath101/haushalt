@@ -1,0 +1,88 @@
+// Verbindung zum Google Sheet (über Apps Script) und einmaliges Verbinden des Handys.
+(function () {
+  'use strict';
+  const API = window.HAUSHALT_API;
+  const K = 'haushalt.schluessel', STAND = 'haushalt.stand';
+  const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const schreib = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* voll oder gesperrt */ } };
+  const neueId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+
+  async function sende(body) {
+    const ab = new AbortController(), t = setTimeout(() => ab.abort(), 45000);
+    let r, text;
+    try {
+      // text/plain, damit der Browser keine Vorabfrage schickt (die beantwortet Apps Script nicht)
+      r = await fetch(API, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        credentials: 'omit', redirect: 'follow', cache: 'no-store', signal: ab.signal });
+      text = await r.text();
+    } catch (e) { const f = new Error('Keine Verbindung.'); f.netz = true; throw f; }
+    finally { clearTimeout(t); }
+    let j;
+    try { j = JSON.parse(text); } catch (e) { const f = new Error('Google antwortet gerade nicht richtig.'); f.netz = true; throw f; }
+    if (!j.ok) { const f = new Error(j.error || 'Unbekannter Fehler.'); f.zugang = j.code === 'zugang'; throw f; }
+    return j.data;
+  }
+
+  window.haushaltCall = async function (fn, ...args) {
+    const schluessel = lies(K);
+    if (!schluessel) { zeigeVerbinden(); throw new Error('Dieses Gerät ist nicht verbunden.'); }
+    const body = { fn, args, schluessel, id: neueId() };
+    let d;
+    try {
+      try { d = await sende(body); }
+      catch (e) { // einmal wiederholen; dank gleicher id wird nichts doppelt gespeichert
+        if (!e.netz) throw e;
+        await new Promise(r => setTimeout(r, 1200));
+        d = await sende(body);
+      }
+    } catch (e) {
+      if (e.zugang && lies(K) === schluessel) { schreib(K, null); schreib(STAND, null); zeigeVerbinden(e.message); }
+      throw e;
+    }
+    if (d && d.nowKey && d.key === d.nowKey) schreib(STAND, JSON.stringify(d));
+    return d;
+  };
+  // Letzter bekannter Stand: erscheint beim Öffnen sofort, danach kommen die aktuellen Zahlen
+  window.haushaltStand = () => {
+    try {
+      const d = lies(K) ? JSON.parse(lies(STAND)) : null, j = new Date();
+      const monat = j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0');
+      return d && d.nowKey === monat ? d : null; // nach dem Monatswechsel nichts Altes zeigen
+    } catch (e) { return null; }
+  };
+  window.haushaltVerbunden = () => { if (lies(K)) return true; zeigeVerbinden(); return false; };
+
+  function zeigeVerbinden(hinweis) {
+    const v = document.getElementById('verbinden');
+    document.getElementById('vbFehler').textContent = hinweis || '';
+    v.classList.remove('hidden');
+  }
+  document.getElementById('vbForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const feld = document.getElementById('vbCode'), knopf = document.getElementById('vbKnopf'), fehler = document.getElementById('vbFehler');
+    const code = feld.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 10) { fehler.textContent = 'Der Code hat 10 Zeichen.'; feld.focus(); return; }
+    knopf.disabled = true; knopf.textContent = 'Verbinde …'; fehler.textContent = '';
+    try {
+      const d = await sende({ fn: 'verbinden', code });
+      schreib(K, d.schluessel);
+      if (lies(K) !== d.schluessel) throw new Error('Das Gerät kann den Zugang nicht speichern. Bitte nicht im privaten Modus öffnen.');
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+      location.reload();
+    } catch (e) { fehler.textContent = e.message; knopf.disabled = false; knopf.textContent = 'Verbinden'; }
+  });
+  document.getElementById('vbCode').addEventListener('input', ev => {
+    const c = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    ev.target.value = c.length > 5 ? c.slice(0, 5) + '-' + c.slice(5) : c;
+  });
+
+  // Logo lädt nicht → Buchstabe
+  document.addEventListener('error', ev => {
+    const i = ev.target; if (!i || i.tagName !== 'IMG') return;
+    if (i.classList.contains('chip-ic')) return i.remove();
+    const p = i.parentNode; if (!p || !i.dataset.l) return;
+    p.classList.remove('logo'); p.textContent = i.dataset.l;
+  }, true);
+
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');
+})();
