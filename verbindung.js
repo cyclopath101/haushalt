@@ -84,22 +84,29 @@
     p.classList.remove('logo'); p.textContent = i.dataset.l;
   }, true);
 
-  // Zurück-Taste am Android-Handy: schließt offene Fenster, verlässt aber nie die App.
-  // Chrome überspringt Verlaufseinträge, die ohne Antippen entstanden sind. Deshalb wird bei jedem Tippen ein Vorrat angelegt,
-  // von dem jedes Zurück einen verbraucht.
-  if (/Android/i.test(navigator.userAgent) && window.matchMedia('(display-mode: standalone)').matches) {
+  // Zurück schließt offene Fenster, verlässt aber nie die App.
+  function zurueck() {
+    const el = id => document.getElementById(id), offen = id => el(id).classList.contains('open');
+    if (offen('setSheet') && !el('setBack').classList.contains('hidden')) return el('setBack').click();
+    if (['monthMenu', 'setSheet', 'sheet', 'pieModal'].some(offen)) return document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const start = document.querySelector('#viewSeg [data-view="month"]');
+    if (!start.classList.contains('on')) start.click();
+  }
+  if (navigator.standalone) { // iPhone: vom linken Rand nach rechts wischen
+    let von = null;
+    document.addEventListener('touchstart', ev => { const f = ev.touches[0]; von = ev.touches.length === 1 && f.clientX <= 30 ? f : null; }, { passive: true, capture: true });
+    document.addEventListener('touchend', ev => {
+      if (!von) return;
+      const f = ev.changedTouches[0], dx = f.clientX - von.clientX, dy = Math.abs(f.clientY - von.clientY); von = null;
+      if (dx > 70 && dy < dx / 2) zurueck();
+    }, { passive: true, capture: true });
+  } else if (/Android/i.test(navigator.userAgent) && window.matchMedia('(display-mode: standalone)').matches) { // Android: Zurück-Taste
+    // Chrome überspringt Verlaufseinträge, die ohne Antippen entstanden sind. Deshalb wird bei jedem Tippen ein Vorrat angelegt,
+    // von dem jedes Zurück einen verbraucht.
     const VORRAT = 40, stand = () => (history.state && history.state.vorrat) || 0;
-    document.addEventListener('click', () => { for (let i = stand(); i < VORRAT;) history.pushState({ vorrat: ++i }, ''); vorher = stand(); }, true);
     let vorher = stand();
-    window.addEventListener('popstate', () => {
-      const jetzt = stand(), zurueck = jetzt < vorher; vorher = jetzt;
-      if (!zurueck) return;
-      const el = id => document.getElementById(id), offen = id => el(id).classList.contains('open');
-      if (offen('setSheet') && !el('setBack').classList.contains('hidden')) return el('setBack').click();
-      if (['monthMenu', 'setSheet', 'sheet', 'pieModal'].some(offen)) return document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      const start = document.querySelector('#viewSeg [data-view="month"]');
-      if (!start.classList.contains('on')) start.click();
-    });
+    document.addEventListener('click', () => { for (let i = stand(); i < VORRAT;) history.pushState({ vorrat: ++i }, ''); vorher = stand(); }, true);
+    window.addEventListener('popstate', () => { const jetzt = stand(), rueck = jetzt < vorher; vorher = jetzt; if (rueck) zurueck(); });
   }
 
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');
