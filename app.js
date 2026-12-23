@@ -208,6 +208,7 @@
     'rewe.de': ['#d3122e', '#ffffff'], 'penny.de': ['#cd1414', '#ffcc00'], 'aldi-sued.de': ['#54c8f5', '#2f6fc4'],
     'lidl.de': ['#ffe500', '#0c5bbd'], 'netto-online.de': ['#ffe000', '#e3120b'], 'edeka.de': ['#1766a0', '#fce40c'],
     'kaufland.de': ['#e10915', '#ffffff'], 'norma-online.de': ['#e2140c', '#ff8a00'], 'metro.de': ['#1f55ad', '#ffe60a'],
+    'hit.de': ['#e2001a', '#2b4a9b'], 'tedi.com': ['#1784c4', '#ffe400'], 'globetrotter.de': ['#17441f', '#a9c7ae'],
     'globus.de': ['#17843a', '#8fd3a3'], 'tegut.com': ['#fc6620', '#ffffff'], 'alnatura.de': ['#b0c83a', '#6c8424'],
     'denns-biomarkt.de': ['#b9cc0c', '#4d5608'], 'dm.de': ['#2c4bb0', '#e4131b'], 'rossmann.de': ['#c01530', '#f3a9b5'],
     'mueller.de': ['#fc6420', '#2b2b2b'], 'ikea.com': ['#0f5fae', '#fcdc0c'], 'obi.de': ['#fc6c0c', '#ffffff'],
@@ -224,7 +225,7 @@
   const proper = t => String(t || '').trim().toLowerCase().replace(/(^|[^\p{L}'’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   function shopLabel(text) {
     const k = proper(text) || 'Ohne Beschreibung';
-    return /^(dm|obi|ikea)$/i.test(k) ? k.toUpperCase() : k;
+    return /^(dm|obi|ikea|hit)$/i.test(k) ? k.toUpperCase() : k;
   }
   /** Anzeigename: Märkte überall gleich geschrieben, egal wie sie eingetippt wurden. Im Sheet bleibt die Eingabe stehen. */
   const anzeige = (text, side) => side === 'food' && String(text || '').trim() ? shopLabel(text) : text;
@@ -424,7 +425,7 @@
   const BRANDS = [
     ['rewe', 'rewe.de'], ['aldi', 'aldi-sued.de'], ['lidl', 'lidl.de'], ['penny', 'penny.de'],
     ['netto', 'netto-online.de'], ['edeka', 'edeka.de'], ['kaufland', 'kaufland.de'], ['norma', 'norma-online.de'],
-    ['metro', 'metro.de'], ['globus', 'globus.de'], ['tegut', 'tegut.com'], ['alnatura', 'alnatura.de'],
+    ['metro', 'metro.de'], ['globus', 'globus.de'], ['hit', 'hit.de'], ['tedi', 'tedi.com'], ['globetrotter', 'globetrotter.de'], ['tegut', 'tegut.com'], ['alnatura', 'alnatura.de'],
     ['denns', 'denns-biomarkt.de'], ['dm', 'dm.de'], ['rossmann', 'rossmann.de'], ['müller', 'mueller.de'],
     ['ikea', 'ikea.com'], ['obi', 'obi.de'], ['toom', 'toom.de'], ['bauhaus', 'bauhaus.info'], ['hornbach', 'hornbach.de'],
     ['decathlon', 'decathlon.de'], ['lieferando', 'lieferando.de'], ['wolt', 'wolt.com'], ['uber', 'uber.com'],
@@ -435,10 +436,192 @@
     ['apotheke', '💊'], ['porto', '✉️'], ['post', '✉️'], ['kino', '🎬'],
     ['restaurant', '🍽️'], ['pizza', '🍕'], ['eis', '🍦'], ['tanken', '⛽'], ['tankstelle', '⛽'],
   ].map(marke);
+  // Allgemeine Wörter ohne eigenes Logo. Zusammengesetztes zählt nach dem Ende: „Apfelsaft“ → saft
+  const WORTE = new Map(`
+    🎄 weihnachtsbaum tannenbaum christbaum weihnachten weihnachtsmarkt weihnachtsdeko adventskranz
+    🎅 nikolaus wichteln
+    🎁 geschenk geschenke mitbringsel gutschein gutscheine
+    🎂 geburtstag torte
+    🎉 feier party silvester jubiläum
+    🎆 feuerwerk böller raketen
+    🐣 ostern osterdeko ostereier
+    🎃 halloween kürbis kürbisse
+    🎭 karneval fasching kostüm theater oper musical kabarett comedy
+    💍 hochzeit schmuck ring ringe kette ohrringe
+    💐 blumen blume blumenstrauß strauß
+    🌹 rosen rose
+    🌷 tulpen holland
+    🌱 pflanze pflanzen blumenerde erde samen garten gärtnerei gartencenter
+    🍷 glühwein glühpunsch punsch wein rotwein weißwein weinhandlung
+    🥂 sekt prosecco champagner
+    🍺 bier radler pils weizen biergarten brauhaus brauerei kneipe
+    🍹 cocktail cocktails aperol bar
+    🥃 whisky whiskey rum gin schnaps likör
+    🥤 getränke getränk cola limo limonade saft säfte energydrink getränkemarkt schorle
+    💧 wasser mineralwasser sprudel
+    🥛 milch sahne hafermilch sojamilch soja barista joghurt quark skyr
+    ☕ espresso cappuccino bohnen kaffeebohnen mccafe siebträger
+    🍵 tee kräutertee
+    🍞 brot toast sauerteig
+    🥐 croissant brötchen zimtschnecke zimtschnecken gebäck teilchen
+    🥨 brezel brezeln laugenstange
+    🍰 kuchen konditorei gebäckstück
+    🍪 kekse keks plätzchen
+    🍩 donut donuts berliner krapfen
+    🧇 waffel waffeln poffertjes
+    🥞 pfannkuchen crêpe crêpes crepe crepes
+    🌾 mehl getreide haferflocken müsli
+    🧀 käse käsetheke
+    🧈 butter margarine
+    🥚 eier
+    🥩 fleisch metzger metzgerei steak rind hackfleisch
+    🥓 speck schinken salami
+    🌭 wurst würstchen bratwurst currywurst hotdog
+    🍗 hähnchen huhn geflügel
+    🐟 fisch lachs forelle thunfisch
+    🍤 garnelen meeresfrüchte
+    🥦 gemüse brokkoli
+    🥬 salat bioladen biomarkt
+    🥕 möhren karotten
+    🥔 kartoffeln kartoffel
+    🍅 tomaten tomate
+    🧅 zwiebeln
+    🧄 knoblauch
+    🍄 pilze champignons
+    🌽 mais
+    🥑 avocado avocados
+    🍎 obst apfel äpfel früchte
+    🍌 bananen banane
+    🍓 erdbeeren beeren
+    🍋 zitronen zitrone
+    🍊 orangen mandarinen
+    🥜 nüsse erdnüsse mandeln
+    🌶️ gewürz gewürze pfeffer chili
+    🧂 salz
+    🍯 honig marmelade aufstrich
+    🫒 olivenöl oliven öl
+    🍚 reis
+    🍝 nudeln pasta spaghetti italiener
+    🍜 ramen nudelsuppe thailänder thai vietnamese vietnamesisch
+    🥢 asiamarkt asiashop asialaden chinese chinesisch asiate
+    🍣 sushi japaner
+    🥙 döner falafel gyros
+    🌮 taco tacos burrito mexikaner
+    🍔 burger mcdonalds burgerking
+    🍟 pommes imbiss frittenbude
+    🥪 sandwich snack snacks verpflegung
+    🥗 bowl bowls
+    🍲 suppe eintopf
+    🍽️ essen mittag mittagessen abendessen frühstück brunch kantine mensa
+    🍦 eisdiele
+    🍫 schokolade süßigkeiten snickers süßes
+    🍬 bonbons gummibärchen haribo
+    🍿 popcorn film filme kinokarten
+    🛒 supermarkt einkauf lebensmittel wocheneinkauf discounter kiosk späti
+    🧑‍🌾 wochenmarkt hofladen bauernhof
+    🎟️ tickets ticket eintritt eintrittskarte eintrittskarten
+    🎵 konzert konzerte musik vinyl schallplatte
+    🎪 festival kirmes zirkus jahrmarkt
+    🏛️ museum ausstellung galerie
+    🦁 zoo tierpark
+    🎢 freizeitpark
+    🎳 bowling kegeln
+    🎱 billard
+    ⛳ minigolf golf
+    🏎️ kart kartbahn
+    🔐 escape escaperoom
+    🎲 spiel spiele brettspiel brettspiele gesellschaftsspiel
+    🎮 playstation nintendo xbox steam videospiel
+    🧩 puzzle
+    📚 buch bücher buchhandlung thalia
+    📰 zeitung zeitschrift magazin
+    📅 kalender adventskalender
+    📷 polaroid kamera foto fotos fotobuch
+    🖼️ bilderrahmen bild poster
+    🏖️ urlaub strand reise
+    ⛺ camping campingplatz zelt campingkocher gaskartusche
+    🥾 wandern wanderung wanderschuhe
+    🏔️ berge skigebiet
+    ⛷️ ski skifahren skipass
+    🏨 hotel übernachtung hostel ferienwohnung airbnb unterkunft
+    ✈️ flug flüge flughafen koffer
+    🚆 bahn zug zugticket bahnticket deutschlandticket regio
+    🚌 bus busticket
+    🚕 taxi
+    ⛴️ fähre schiff
+    🅿️ parken parkticket parkhaus parkplatz parkgebühr
+    ⛽ esso aral shell benzin diesel sprit
+    🚗 auto werkstatt reifen autowäsche mietwagen
+    🛣️ maut vignette
+    🚲 fahrrad rad rennrad bike fahrradladen fahrradschlauch
+    🏃 laufen laufschuhe marathon startgebühr
+    💪 protein proteinpulver fitness fitnessstudio gym
+    🏊 schwimmbad schwimmen freibad hallenbad
+    🧖 sauna therme wellness massage
+    🧗 klettern boulderhalle bouldern
+    ⚽ fußball stadion
+    💊 medikamente medikament tabletten docmorris vitamine
+    🩺 arzt arztbesuch praxis
+    🦷 zahnarzt zahnbürste zahnpasta
+    👓 brille optiker kontaktlinsen
+    🩹 pflaster verband rettungsdecken
+    💇 friseur frisör haarschnitt
+    💄 kosmetik schminke makeup parfüm
+    🧼 seife duschgel shampoo
+    🚿 dusche
+    🧻 klopapier toilettenpapier küchenrolle taschentücher
+    🧴 creme sonnencreme
+    🧽 putzmittel spülmittel schwamm putzen
+    🧺 reinigung wäsche waschmittel waschsalon
+    👕 kleidung klamotten shirt tshirt pullover hemd
+    👖 hose jeans hosen
+    👗 kleid
+    🧥 jacke mantel
+    👟 schuhe sneaker schuh
+    🧦 socken unterwäsche
+    🧣 schal mütze handschuhe
+    👜 tasche handtasche rucksack
+    ⌚ uhr armbanduhr
+    🛋️ möbel sofa sessel
+    🛏️ bett bettwäsche matratze kissen
+    🪑 stuhl stühle tisch
+    💡 lampe lampen glühbirne glühbirnen
+    🕯️ kerze kerzen
+    🧸 spielzeug kuscheltier
+    🔪 messer brettchen schneidebrett
+    🍳 pfanne topf küche küchenutensilien geschirr
+    🥡 dose dosen brotdose lieferservice
+    🧊 kühlschrank gefrierschrank
+    🔨 werkzeug baumarkt renovierung hammer schrauben
+    🎨 farbe malen bastelbedarf basteln
+    🔋 batterien batterie akku
+    🔌 kabel ladekabel adapter elektronik saturn mediamarkt
+    💻 laptop computer software
+    📱 handy handyhülle smartphone handyvertrag
+    🖨️ drucker druckerpatronen copyshop
+    ✏️ schreibwaren stifte papier
+    📦 paket versand dhl hermes
+    🔑 schlüssel schlüsseldienst
+    🏠 miete
+    ⚡ strom
+    🔥 gas heizung grillkohle kohle
+    🔧 reparatur ersatzteil ersatzteile
+    🐶 hund hundefutter
+    🐱 katze katzenfutter
+    🐾 tierarzt tierfutter fressnapf
+    👶 baby windeln
+    ❤️ spende
+    🎓 studium kurs seminar`.trim().split('\n').flatMap(z => { const [s, ...w] = z.trim().split(' '); return w.map(x => [x, s]); }));
+  function wortSymbol(t) {
+    const w = t.match(/[a-zà-ÿ]+/g) || [];
+    for (const x of w) if (WORTE.has(x)) return WORTE.get(x);
+    for (const x of w) for (let i = 3; i <= x.length - 4; i++) if (WORTE.has(x.slice(i))) return WORTE.get(x.slice(i));
+    return null;
+  }
   function brandOf(text) {
     const t = String(text || '').toLowerCase();
     for (const [re, v] of BRANDS) if (re.test(t)) return v;
-    return null;
+    return wortSymbol(t);
   }
   const isDomain = v => /\./.test(v) && !/[^\x00-\x7f]/.test(v);
   // Fest eingebaute Logos, alle anderen kommen von Google
