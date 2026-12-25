@@ -30,7 +30,7 @@
 
   // ───────── Nutzeroberfläche ─────────
   // Weitere Designs liefert das Script (siehe eigenes). Die Wahl gilt je Gerät und liegt samt CSS lokal, damit sie schon beim Öffnen stimmt.
-  const OBER = 'haushalt.oberflaeche', designCss = document.head.appendChild(document.createElement('style'));
+  const OBER = 'haushalt.oberflaeche', designCss = $('designCss');
   const HELL = window.matchMedia('(prefers-color-scheme: light)');
   let DESIGNS = [], design = null;
   function kopfFarbe() {

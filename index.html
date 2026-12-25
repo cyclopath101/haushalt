@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161a">
 <title>Haushalt</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.google.com https://*.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uXHDSgCTWo9IJPsvdFU8S4EAeTdzep9hVH20Q0h0AqI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.google.com https://*.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="mobile-web-app-capable" content="yes">
@@ -546,6 +546,9 @@
   .verbinden .btn { width: 100%; margin-top: 12px; }
   .verbinden .fehler { min-height: 22px; margin: 12px 0 0; color: var(--neg); font-size: 15px; text-align: center; }
 </style>
+<!-- Gewähltes Design schon vor dem ersten Bild anwenden, sonst blitzt das dunkle Ladebild auf. Mit ?2 und noch ohne Design: Ladebild ohne Münze -->
+<style id="designCss"></style>
+<script>try { var d = JSON.parse(localStorage.getItem('haushalt.oberflaeche')); } catch (e) { /* gesperrt */ } document.getElementById('designCss').textContent = d && d.css || (location.search === '?2' ? '.start { background: #bccfec; } .start svg { display: none; }' : '');</script>
 </head>
 <body>
 <div class="start" id="start" role="status" aria-label="Wird geladen">
