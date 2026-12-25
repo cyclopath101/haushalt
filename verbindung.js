@@ -5,6 +5,12 @@
   const K = 'haushalt.schluessel', STAND = 'haushalt.stand';
   const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const schreib = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* voll oder gesperrt */ } };
+  // Zweites App-Symbol: für Geräte mit gewähltem Design und über die Adresse mit ?2 (so lässt es sich vor dem Verbinden installieren)
+  if (location.search === '?2' || !['null', null].includes(lies('haushalt.oberflaeche'))) {
+    document.querySelector('link[rel=manifest]').href = 'manifest2.webmanifest';
+    document.querySelectorAll('link[rel*=icon]').forEach(l => { l.href = l.getAttribute('href').replace('icon-', 'icon2-'); });
+    document.querySelector('#verbinden img').src = 'icon2-192.png';
+  }
   const neueId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 
   async function sende(body) {
