@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161a">
 <title>Haushalt</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: https://www.google.com https://*.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.google.com https://*.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="mobile-web-app-capable" content="yes">
@@ -33,6 +33,7 @@
     --offen-soft: rgba(240, 179, 90, .15);
     --radius: 20px;
     --safe-b: env(safe-area-inset-bottom, 0px);
+    --kopf: #15161a; /* Farbe der Statusleiste */
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
@@ -388,6 +389,10 @@
   .set-row:disabled { cursor: default; }
   .set-row:disabled .l { color: var(--muted); }
   .set-row:disabled svg { display: none; }
+  .set-row[aria-checked] svg { visibility: hidden; color: var(--text); }
+  .set-row[aria-checked="true"] { border-color: var(--text); }
+  .set-row[aria-checked="true"] svg { visibility: visible; }
+  .set-row .probe { flex: none; width: 48px; height: 48px; border-radius: 14px; background: center/cover no-repeat; }
   .set-note { margin: 14px 2px 0; font-size: 13px; color: var(--muted); }
   .budget-in { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; }
   .budget-in + .budget-in { margin-top: 10px; }
@@ -680,6 +685,7 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
   <div data-p="menu" id="setMenu"></div>
+  <div data-p="ober" id="oberListe" role="radiogroup" aria-label="Nutzeroberfläche"></div>
   <div data-p="ausgleich">
     <div class="amount-wrap" id="ausWrap"><input id="ausAmount" class="num" inputmode="decimal" placeholder="0,00" enterkeyhint="next" aria-label="Betrag"><span>€</span></div>
     <input id="ausText" class="text-in" placeholder="Womit? (freiwillig)" maxlength="60" enterkeyhint="done">

@@ -36,7 +36,7 @@
         d = await sende(body);
       }
     } catch (e) {
-      if (e.zugang && lies(K) === schluessel) { schreib(K, null); schreib(STAND, null); zeigeVerbinden(e.message); }
+      if (e.zugang && lies(K) === schluessel) { schreib(K, null); schreib(STAND, null); schreib('haushalt.oberflaeche', null); zeigeVerbinden(e.message); }
       throw e;
     }
     if (d && d.nowKey && d.key === d.nowKey) schreib(STAND, JSON.stringify(d));

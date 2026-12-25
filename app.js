@@ -28,6 +28,30 @@
   const WIDE = window.matchMedia('(min-width: 960px)');
   const pieVisible = () => (WIDE.matches && S.view !== 'history') || $('pieModal').classList.contains('open');
 
+  // ───────── Nutzeroberfläche ─────────
+  // Weitere Designs liefert das Script (siehe eigenes). Die Wahl gilt je Gerät und liegt samt CSS lokal, damit sie schon beim Öffnen stimmt.
+  const OBER = 'haushalt.oberflaeche', designCss = document.head.appendChild(document.createElement('style'));
+  const HELL = window.matchMedia('(prefers-color-scheme: light)');
+  let DESIGNS = [], design = null;
+  function kopfFarbe() {
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--kopf').trim();
+  }
+  /** d = { name, css, schrift, … } oder null für das dunkle Grunddesign */
+  function zeigeDesign(d) {
+    design = d; designCss.textContent = d ? d.css : '';
+    if (d && d.schrift && !$('schrift')) document.head.appendChild(Object.assign(document.createElement('link'), { id: 'schrift', rel: 'stylesheet', href: d.schrift }));
+    kopfFarbe();
+  }
+  /** Hat auf diesem Gerät schon jemand gewählt? Auch „Dunkel“ zählt (gespeichert als null). */
+  const gewaehlt = () => { try { return localStorage.getItem(OBER) !== null; } catch (e) { return !!design; } };
+  function waehleDesign(d) {
+    try { localStorage.setItem(OBER, JSON.stringify(d)); } catch (e) { /* gesperrt: gilt bis zum Schließen */ }
+    zeigeDesign(d); placePie();
+  }
+  try { const d = JSON.parse(localStorage.getItem(OBER)); if (d && d.css) zeigeDesign(d); } catch (e) { /* dunkel */ }
+  if (HELL.addEventListener) HELL.addEventListener('change', kopfFarbe);
+
   function setSync(state) { $('sync').className = 'sync ' + state; }
   let toastT;
   function toast(msg, cls) { // cls: true = Fehler, 'saved' = grün, 'deleted' = rot
@@ -68,6 +92,12 @@
       FIX_ART.splice(2, 0, ...e.symbole.map(x => ({ re: new RegExp(x.wort, 'i'), svg: x.svg, color: x.farben, flag: true })));
     }
     eigenJson = j; PERSONEN = e.personen;
+    if (e.designs) {
+      DESIGNS = e.designs;
+      const neu = design && DESIGNS.find(d => d.name === design.name); // gewähltes Design auf den neuesten Stand bringen
+      if (design && !(neu && neu.css === design.css)) waehleDesign(neu || null);
+      else if (!gewaehlt()) { const d = DESIGNS.find(x => x.name === e.standard); if (d) waehleDesign(d); }
+    }
     if (fixData) renderFix(fixData);
   }
 
@@ -1035,7 +1065,7 @@
   let setT;
   function setTitle(err) {
     clearTimeout(setT);
-    $('setTitle').textContent = err || { menu: 'Einstellungen', offen: SET.wer + ' · noch offen', ausgleich: 'Wurde ausgeglichen?', budget: 'Budgets anpassen', kosten: SET.part === 'split' ? 'Aufteilung anpassen' : 'Fixkosten anpassen', frage: SET.ask && SET.ask.title }[SET.page];
+    $('setTitle').textContent = err || { menu: 'Einstellungen', offen: SET.wer + ' · noch offen', ausgleich: 'Wurde ausgeglichen?', budget: 'Budgets anpassen', ober: 'Nutzeroberfläche', kosten: SET.part === 'split' ? 'Aufteilung anpassen' : 'Fixkosten anpassen', frage: SET.ask && SET.ask.title }[SET.page];
     $('setTitle').className = err ? 'failed' : '';
     if (err) setT = setTimeout(() => setTitle(), 4000);
   }
@@ -1043,7 +1073,7 @@
     SET.page = page;
     $('setSheet').querySelectorAll('[data-p]').forEach(el => el.classList.toggle('hidden', el.dataset.p !== page));
     $('setBack').classList.toggle('hidden', page === 'menu' || page === 'kosten' || page === 'offen' || (page === 'ausgleich' && SET.direkt));
-    $('setActions').classList.toggle('hidden', page === 'menu' || page === 'offen');
+    $('setActions').classList.toggle('hidden', page === 'menu' || page === 'offen' || page === 'ober');
     $('ausDel').classList.toggle('hidden', page !== 'ausgleich' || SET.rest || !S.data.month.ausgleich);
     $('setNext').textContent = page === 'frage' ? SET.ask.yes : page === 'ausgleich' ? 'Ja, ausgeglichen' : 'Weiter';
     $('setNext').disabled = page === 'frage';
@@ -1064,9 +1094,18 @@
         : m.carry < 0 ? `${nb(money(m.carry))} aus dem ${prevName()}` : `Der ${prevName()} hatte kein Minus`;
       bud = `${nb(NAME.food + ' ' + money(m.food.budget))} · ${nb(NAME.fun + ' ' + money(m.fun.budget))}`;
     } else aus = bud = now ? 'Erst nach dem ersten Eintrag im Monat möglich' : 'Nur im laufenden Monat möglich';
-    $('setMenu').innerHTML = row('ausgleich', 'Übertrag ausgleichen', aus, ok && (m.carry < 0 || !!m.ausgleich)) + row('budget', 'Budgets anpassen', bud, ok);
+    $('setMenu').innerHTML = row('ausgleich', 'Übertrag ausgleichen', aus, ok && (m.carry < 0 || !!m.ausgleich)) + row('budget', 'Budgets anpassen', bud, ok) +
+      (DESIGNS.length ? row('ober', 'Nutzeroberfläche', esc(design ? design.name : 'Dunkel'), true) : '');
     SET.busy = SET.direkt = SET.rest = false; setPage('menu');
     $('scrim').classList.add('open'); $('setSheet').classList.add('open');
+  }
+  function openOber() {
+    const probe = 'radial-gradient(circle, #15161a 27%, transparent 28% 55%, #15161a 56%), conic-gradient(#cf2f3a 25%, #84c8f3 0 50%, #f3cf3f 0 75%, #4ade9b 0)';
+    $('oberListe').innerHTML = [{ name: 'Dunkel', info: 'Das bisherige Design', probe }, ...DESIGNS].map((d, i) =>
+      `<button type="button" class="set-row" role="radio" aria-checked="${design ? design.name === d.name : !i}" data-i="${i}"><i class="probe" style="background-image:${esc(d.probe)}"></i>
+      <span class="l">${esc(d.name)}<small>${esc(d.info)}</small></span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button>`).join('');
+    setPage('ober');
   }
   function closeSet() {
     if (SET.busy) return;
@@ -1178,7 +1217,11 @@
   $('setClose').addEventListener('click', closeSet);
   $('scrim').addEventListener('click', closeSet);
   $('setBack').addEventListener('click', () => { if (SET.busy) return; if (SET.page === 'frage') setPage(SET.ask.from); else openSet(); });
-  $('setMenu').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (b && !b.disabled) goSet(b.dataset.go); });
+  $('setMenu').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (b && !b.disabled) b.dataset.go === 'ober' ? openOber() : goSet(b.dataset.go); });
+  $('oberListe').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-i]'); if (!b) return;
+    waehleDesign(DESIGNS[b.dataset.i - 1] || null); openOber(); $('oberListe').children[b.dataset.i].focus();
+  });
   $('setNext').addEventListener('click', () => ({ ausgleich: saveAusgleich, budget: askBudget, kosten: askKosten, frage: runAsk })[SET.page]());
   $('ausDel').addEventListener('click', askAusDel);
   $('budAb').addEventListener('change', () => { setTitle(); budMonth(); });
