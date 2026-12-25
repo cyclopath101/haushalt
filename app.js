@@ -60,6 +60,18 @@
     clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast' + c, 2600);
   }
   function errMsg(e) { return (e && (e.message || e)) + ''; }
+  /** Neuer Eintrag: kleine Animation, wenn das gewählte Design eine mitbringt (Aussehen und Dauer stehen dort). Mehr Geld = mehr Teile. */
+  function effekt(betrag) {
+    document.querySelectorAll('.effekt').forEach(x => x.remove());
+    if (!design) return;
+    const el = document.createElement('div'), ein = betrag < 0, w = Math.sqrt(Math.abs(betrag)), v = window.visualViewport;
+    const n = ein ? Math.min(12, Math.round(4 + w / 2)) : Math.min(60, Math.round(3 + w * 2.4)), z = () => Math.random().toFixed(2);
+    el.className = 'effekt ' + (ein ? 'ein' : 'aus'); el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = `--n:${n};--h:${Math.round(v ? v.height : innerHeight)}px;margin-top:${Math.round(v ? v.offsetTop : 0)}px`; // über der Tastatur
+    el.innerHTML = '<b></b>' + Array.from({ length: n }, (_, i) => `<i style="--i:${i};--a:${z()};--b:${z()};--c:${z()}"></i>`).join('');
+    el.addEventListener('animationend', ev => { if (ev.animationName === 'ende') el.remove(); });
+    document.body.appendChild(el);
+  }
 
   // ───────── Laden & Synchronisieren ─────────
   async function load(key, { silent } = {}) {
@@ -874,7 +886,7 @@
       teile.push({ name, amount: n, paid: x.paid });
     }
     const p = teile.reduce((s, x) => s + x.amount, 0);
-    if (p > a + 0.004) return { fehler: 'Privater Anteil zu hoch' };
+    if (p && p > a + 0.004) return { fehler: 'Privater Anteil zu hoch' };
     return { privat: { teile }, netto: Math.round((a - p) * 100) / 100 };
   }
   $('priv').addEventListener('click', ev => {
@@ -1014,6 +1026,7 @@
         ? await call('apiUpdateEntry', key, side, edit.row, { amount: edit.amount, text: edit.text, note: edit.note || '' }, amount, text, privat)
         : await call('apiAddEntry', key, side, amount, text, privat);
       loadHistory(true); notify('✓\u00a0Gespeichert', 'saved');
+      if (!edit) effekt(amount);
     } catch (e) {
       notify(`${text} ${eur(amount)}\u00a0€ nicht gespeichert`, true); toast(errMsg(e), true);
       if (!edit && isSheetOpen() && !S.edit && !$('amount').value && !$('text').value) { // Eingabe zurückholen
