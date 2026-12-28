@@ -668,6 +668,46 @@
   }
   @media (hover: hover) { button.ev:hover, .frei:hover, button.d:hover { background: var(--surface-2); } #artChips .chip.on:hover, #wirSheet .chip.on:hover { color: var(--bg); } }
   @media (prefers-reduced-motion: reduce) { .schalter::before { transition: none; } }
+  /* ───── Planer: Tagesansicht ───── */
+  .evtag { align-self: flex-start; min-height: 36px; margin: 0 0 4px 14px; padding: 0 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .evtag.zwei { color: var(--text); }
+  #tagLeiste { display: none; }
+  body.tagan #wocheSeg { display: none; }
+  body.tagan #tagLeiste { display: flex; gap: 2px; }
+  #tagLeiste button { flex: 1 1 0; min-width: 0; min-height: 62px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--text); }
+  #tagLeiste small { font-size: 12px; line-height: 1.2; color: var(--muted); }
+  #tagLeiste b { font-size: 17px; font-weight: 600; line-height: 1.2; }
+  #tagLeiste .pkt { display: flex; gap: 3px; height: 6px; margin-top: 2px; }
+  #tagLeiste .pkt i { width: 6px; height: 6px; border-radius: 3px; background: var(--c); }
+  #tagLeiste .heute small { color: var(--text); font-weight: 700; }
+  #tagLeiste button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  #tagLeiste button[aria-pressed="true"] small { color: inherit; }
+  #woZurueck { display: none; }
+  body.tagan #woZurueck { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -10px 0 -10px -6px; padding: 0 12px 0 4px; border-radius: 12px; font-weight: 650; }
+  body.tagan #wocheTitel { display: none; } body.tagan #wocheNr { margin-left: auto; }
+  body.tagan #woche { padding: 6px 10px 10px; touch-action: pan-y; }
+  .tg-ganz { padding: 4px 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .tg-ganz .ev { min-height: 44px; }
+  .tg-kopf { display: grid; grid-template-columns: 1fr 1fr; margin-left: 48px; }
+  .tg-kopf span { display: flex; align-items: center; gap: 6px; padding: 8px 0 8px 8px; font-size: 14px; font-weight: 600; }
+  .tg-kopf span::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
+  .tg { position: relative; margin: 8px 0 6px; }
+  .tg-z { position: absolute; left: 0; width: 42px; text-align: right; font-size: 12px; line-height: 16px; margin-top: -8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tg-f { position: absolute; left: 48px; right: 0; top: 0; }
+  .tg-f > * { position: absolute; }
+  .bl { padding: 6px 9px; border-radius: 12px; text-align: left; background: color-mix(in srgb, var(--c) 24%, var(--surface)); line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; display: flex; flex-direction: column; justify-content: flex-start; }
+  .bl b { font-size: 15px; font-weight: 600; }
+  .bl small { font-size: 13px; color: var(--text); opacity: .78; } .bl small span { white-space: nowrap; }
+  .bl.vorbei, .bd.vorbei { opacity: .5; }
+  .bd { left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--pb) 55%, var(--line)); font-size: 14px; color: var(--text); white-space: nowrap; }
+  .bd small { font-size: 13px; color: var(--muted); }
+  .fr { padding: 0 9px; border-radius: 12px; text-align: left; font-size: 13px; color: var(--muted); }
+  .jetzt { left: -4px; right: 0; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--neg); pointer-events: none; z-index: 2; }
+  .jetzt::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--neg); }
+  #wirSub .stoss { color: var(--neg); font-weight: 600; }
+  @media (hover: hover) { .bd:not(.vorbei):hover, .fr:hover, .evtag:hover, #woZurueck:hover, #tagLeiste button:not([aria-pressed="true"]):hover { background: var(--surface-2); } .bl:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); } }
+  .bl:active, .bd:active, .fr:active { filter: brightness(1.1); }
+  .tg.leer { margin: 4px 0 0; } .tg.leer .tg-f { left: 0; }
 
   /* Installierte App: Platz für Uhrzeit und Kamera am oberen Rand */
   .app { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
@@ -777,8 +817,9 @@
     <div class="hero"><div class="label" id="wirLabel">Als Nächstes</div><div class="big" id="wirBig">Lädt …</div><div class="sub" id="wirSub"></div></div>
     <div class="wir-cols">
       <div>
-        <div class="list-head"><h2 id="wocheTitel">Woche</h2><span class="sub" id="wocheNr"></span><button type="button" class="anp" id="kalBtn" aria-label="Kalender anpassen"></button></div>
+        <div class="list-head"><button type="button" id="woZurueck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Woche</button><h2 id="wocheTitel">Woche</h2><span class="sub" id="wocheNr"></span><button type="button" class="anp" id="kalBtn" aria-label="Kalender anpassen"></button></div>
         <div class="seg" id="wocheSeg"><button type="button" class="on" data-w="0">Diese Woche</button><button type="button" data-w="1">Nächste Woche</button></div>
+        <div class="seg" id="tagLeiste" role="group" aria-label="Tag wählen"></div>
         <div class="list" id="woche"></div>
       </div>
       <div>

@@ -1299,7 +1299,7 @@
 
   // ───────── Planer ─────────
   // Termine stehen nur im Google Kalender, die Merkliste nur im Sheet. Tage sind überall Texte wie "2026-12-28".
-  const W = { d: null, woche: 0, art: '', edit: null, typ: 'termin', wer: '', merkArt: 'Idee' };
+  const W = { d: null, tag: '', woche: 0, art: '', edit: null, typ: 'termin', wer: '', merkArt: 'Idee' };
   const ARTEN = ['Idee', 'Urlaub', 'Erinnerung'], MEHRZAHL = { Idee: 'Ideen', Urlaub: 'Urlaub', Erinnerung: 'Erinnerungen' };
   const tagD = k => new Date(k + 'T12:00:00Z');
   const plusTage = (k, n) => new Date(tagD(k).getTime() + n * 864e5).toISOString().slice(0, 10);
@@ -1324,11 +1324,13 @@
     } catch (e) { if (silent || nr !== wirNr) return; setSync('err'); if (!W.d) $('wirBig').textContent = 'Nicht geladen'; toast(errMsg(e), true); }
   }
   /** Änderungen an der Merkliste kommen ohne Termine zurück, die bleiben dann stehen. */
-  function zeigeWir(d) { wirNr++; W.d = { ...W.d, ...d }; renderKopf(); renderWoche(); renderMerk(); }
+  function zeigeWir(d) { wirNr++; W.d = { ...W.d, ...d }; if (W.tag && !tagGibtEs(W.tag)) return zeigeTag(''), renderMerk(); renderKopf(); renderWoche(); renderMerk(); }
 
   /** Überfälliges steht nur in der Merkliste, oben führt ein Knopf dorthin. */
   const ueberfaellig = m => !m.fertig && !!m.datum && m.datum < W.d.heute;
   function renderKopf() {
+    if (W.tag) return renderTagKopf();
+    $('wirLabel').innerHTML = `<span class="nb">${tagText(W.d.heute, { weekday: 'long' })}, ${kurz(W.d.heute).replace(' ', '')}</span> · <span class="nb">als Nächstes</span>`;
     const n = W.d.liste.filter(ueberfaellig).length, faellig = n ? `<button type="button" class="carry minus nb" data-faellig>${n}\u00a0überfällig</button>` : '';
     const h = W.d.heute, t = W.d.termine.filter(x => x.bis > h || (x.bis === h && (!x.zeit || (x.ende < x.zeit ? '24' : x.ende) > W.d.jetzt)))
       .sort((a, b) => ((a.von < h ? h : a.von) + (a.zeit || '')).localeCompare((b.von < h ? h : b.von) + (b.zeit || '')))[0];
@@ -1339,6 +1341,7 @@
   }
 
   function renderWoche() {
+    if (W.tag) return renderTag();
     const h = W.d.heute, mo = plusTage(h, -wochentag(h) + 7 * W.woche), so = plusTage(mo, 6);
     $('wocheTitel').textContent = `${kurz(mo)} bis ${kurz(so)}`; $('wocheNr').textContent = 'KW\u00a0' + kalenderwoche(mo);
     $('wocheSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.w === W.woche));
@@ -1352,9 +1355,10 @@
       const ev = amTag(k).map(t => {
         const zeit = t.mehr ? `<span>${tagText(t.von, { weekday: 'short' })} ${t.zeit}</span> <span>bis ${tagText(t.bis, { weekday: 'short' })} ${t.ende}\u00a0Uhr</span>` : t.zeit ? `<span>${t.zeit}${t.ende ? ' bis ' + t.ende : ''}\u00a0Uhr</span>` : t.bis > t.von ? `<span>bis ${tagText(t.bis, { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>` : '';
         return `<button type="button" class="ev ${kal(t.kal).farbe}" data-t="${esc(t.id)}"><i></i><span class="t">${esc(t.text)}${zeit || t.ort ? `<small>${[zeit, t.ort && esc(t.ort)].filter(Boolean).join(' · ')}</small>` : ''}</span>${werHtml(t)}</button>`;
-      }).join('') + faellig.map(m => `<div class="ev px">${hak(m)}<button type="button" class="t" style="text-align:left" data-m="${esc(m.id)}">${esc(m.text)}${m.uhr ? `<small><span>${m.uhr}\u00a0Uhr</span></small>` : ''}</button></div>`).join('');
+      }).join('') + faellig.map(m => `<div class="ev px">${hak(m)}<button type="button" class="t" style="text-align:left" data-m="${esc(m.id)}">${esc(m.text)}${m.uhr ? `<small><span>${m.uhr}\u00a0Uhr</span></small>` : ''}</button></div>`).join('')
+        + (z === k && tagZeiten(k).length > 1 ? (p => `<button type="button" class="evtag${p ? ' zwei' : ''}" data-tag="${k}">${p ? `Gleichzeitig ab ${uhr(p[0])}\u00a0Uhr` : 'Tag ansehen'}\u00a0›</button>`)(parallel(tagZeiten(k))) : '');
       const hin = hinAm(k).map(x => esc(x.text)).join(' · '), tag = tagText(k, { weekday: 'long', day: 'numeric', month: 'long' });
-      return `<div class="tag${ev ? '' : ' leer'}${k === h ? ' heute' : k < h ? ' vorbei' : ''}"><button type="button" class="d" data-neu="${k}" aria-label="Neuer Termin am ${tag}"><small>${wt(k)}${z > k ? ' bis ' + wt(z) : ''}</small>${z > k ? '' : `<b class="num">${dt(k)}</b>`}</button>
+      return `<div class="tag${ev ? '' : ' leer'}${k === h ? ' heute' : k < h ? ' vorbei' : ''}"><button type="button" class="d" data-tag="${k}" aria-label="${tag} ansehen"><small>${wt(k)}${z > k ? ' bis ' + wt(z) : ''}</small>${z > k ? '' : `<b class="num">${dt(k)}</b>`}</button>
         <div class="e">${ev ? (hin && `<div class="hinweis">${hin}</div>`) + ev : `<button type="button" class="frei" data-neu="${k}" aria-label="${hin || 'Frei'}. Neuer Termin am ${tag}">${hin || 'frei'}</button>`}</div></div>`;
     }).join('');
   }
@@ -1368,12 +1372,117 @@
       || '<div class="empty-state">Noch nichts gemerkt.<br>Tippe auf <b>+</b>, um etwas festzuhalten.</div>';
   }
 
+  // ───────── Planer: Tagesansicht ─────────
+  // Links die eine Person, rechts die andere, Gemeinsames über beide. Die Zeitachse ist elastisch: Belegtes wächst mit Dauer und Text,
+  // gemeinsame freie Zeit wird ein schmaler Balken. So bleibt die Reihenfolge und Gleichzeitigkeit wahr, ohne leere Stunden zu zeigen.
+  const minu = x => x.slice(0, 2) * 60 + +x.slice(3), uhr = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const spanne = m => [m >= 60 && Math.floor(m / 60) + '\u00a0Std.', m % 60 && m % 60 + '\u00a0Min.'].filter(Boolean).join('\u00a0');
+  /** Termine eines Tages mit Uhrzeit, a und b in Minuten. s: 0 = links, 1 = rechts, 2 = beide oder ohne Person. */
+  function tagZeiten(k) {
+    return amTag(k).filter(t => t.zeit && !(t.mehr && t.von < k && t.bis > k)).map(t => {
+      const a = t.von < k ? 0 : minu(t.zeit), e = t.mehr ? (t.bis > k ? 1440 : minu(t.ende)) : t.ende ? minu(t.ende) : a + 60, p = PERSONEN.indexOf(kal(t.kal).wer);
+      return { t, a, b: Math.max(a + 5, Math.min(1440, e <= a ? 1440 : e)), s: p < 0 ? 2 : p };
+    }).sort((x, y) => x.a - y.a || y.b - x.b);
+  }
+  const trifft = (x, y) => x.a < y.b && y.a < x.b;
+  /** Erste Zeit, in der beide etwas Eigenes haben */
+  function parallel(l) { for (const x of l) for (const y of l) if (x.s === 0 && y.s === 1 && trifft(x, y)) return [Math.max(x.a, y.a), Math.min(x.b, y.b)]; }
+  /** Echter Konflikt: dieselbe Person ist doppelt verplant */
+  function stoss(l) { for (const [i, x] of l.entries()) for (const y of l.slice(i + 1)) if (trifft(x, y) && x.s + y.s !== 1) { const p = Math.min(x.s, y.s); return [p < 2 ? PERSONEN[p] : 'Ihr', Math.max(x.a, y.a), Math.min(x.b, y.b)]; } }
+  /** Zeiten, in denen niemand etwas hat, ab 45 Minuten, zwischen 8 und 23 Uhr */
+  function gemeinsamFrei(l) {
+    const f = []; let bis = 480;
+    l.forEach(x => { if (x.a - bis >= 45) f.push([bis, x.a]); bis = Math.max(bis, x.b); });
+    if (1380 - bis >= 45) f.push([bis, 1440]);
+    return f;
+  }
+
+  function zeigeTag(k) { W.tag = k; if (k) W.woche = +(k > plusTage(W.d.heute, 6 - wochentag(W.d.heute))); document.body.classList.toggle('tagan', !!k); renderKopf(); renderWoche(); }
+  const tagGibtEs = k => { const mo = plusTage(W.d.heute, -wochentag(W.d.heute)); return k >= mo && k <= plusTage(mo, 13); };
+
+  function renderTagKopf() {
+    const k = W.tag, h = W.d.heute, l = tagZeiten(k), n = k === h ? minu(W.d.jetzt) : 0, f = gemeinsamFrei(l).filter(x => x[1] > n), st = stoss(l);
+    const am = f.find(x => x[1] === 1440) || f.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+    $('wirLabel').textContent = k === h ? 'Heute' : k === plusTage(h, 1) ? 'Morgen' : k === plusTage(h, -1) ? 'Gestern' : tagText(k, { month: 'long', year: 'numeric' });
+    $('wirBig').textContent = tagText(k, { weekday: 'long' }) + ', ' + kurz(k).replace(' ', '');
+    $('wirSub').innerHTML = st ? `<span class="stoss">${esc(st[0])} doppelt verplant ab ${uhr(st[1])}\u00a0Uhr</span>` : k < h ? '' : `<span>${!l.length ? 'Den ganzen Tag gemeinsam frei' : !am ? 'Keine gemeinsame freie Zeit' : am[1] === 1440 ? (am[0] <= n ? 'Jetzt gemeinsam frei' : `Gemeinsam frei ab ${uhr(am[0])}\u00a0Uhr`) : `Gemeinsam frei ${uhr(am[0])} bis ${uhr(am[1])}\u00a0Uhr`}</span>`;
+  }
+
+  function renderTag() {
+    const k = W.tag, h = W.d.heute, mo = plusTage(k, -wochentag(k)), l = tagZeiten(k), jetzt = k === h ? minu(W.d.jetzt) : k < h ? 1440 : -1;
+    $('wocheNr').textContent = 'KW\u00a0' + kalenderwoche(k);
+    $('tagLeiste').innerHTML = Array.from({ length: 7 }, (_, i) => plusTage(mo, i)).map(x => {
+      const da = amTag(x), f = [...new Set(W.d.kalender.filter(c => da.some(t => t.kal === c.id)).map(c => c.farbe))].slice(0, 4);
+      return `<button type="button" data-tag="${x}" class="${x === h ? 'heute' : ''}" aria-pressed="${x === k}" aria-label="${tagText(x, { weekday: 'long', day: 'numeric', month: 'long' })}"><small>${tagText(x, { weekday: 'short' })}</small><b class="num">${tagD(x).getUTCDate()}</b><span class="pkt">${f.map(c => `<i class="${c}"></i>`).join('')}</span></button>`;
+    }).join('');
+
+    // Oben: was keine Uhrzeit hat
+    const hin = W.d.hinweise.filter(x => x.tag === k).map(x => esc(x.text)).join(' · ');
+    const ganz = amTag(k).filter(t => !l.some(x => x.t === t)).map(t => `<button type="button" class="ev ${kal(t.kal).farbe}" data-t="${esc(t.id)}"><i></i><span class="t">${esc(t.text)}<small><span>ganztägig</span></small></span>${werHtml(t)}</button>`).join('')
+      + W.d.liste.filter(m => m.datum === k && !m.fertig).map(m => `<div class="ev px">${hak(m)}<button type="button" class="t" style="text-align:left" data-m="${esc(m.id)}">${esc(m.text)}${m.uhr ? `<small><span>${m.uhr}\u00a0Uhr</span></small>` : ''}</button></div>`).join('');
+    const spalte = p => { const x = W.d.kalender.find(y => y.wer === PERSONEN[p]); return x ? x.farbe : 'px'; };
+
+    // Abschnitte zwischen allen Anfängen und Enden, dazu die freie Zeit davor und danach
+    const frei = gemeinsamFrei(l), pkt = [...new Set([...l.flatMap(x => [x.a, x.b]), ...frei.flat()])].sort((a, b) => a - b);
+    const seg = pkt.slice(1).map((b, i) => { const a = pkt[i], fr = frei.some(f => f[0] <= a && f[1] >= b); return { a, b, fr, h: fr ? 46 : 22 + Math.min(56, (b - a) * .4) }; });
+
+    // Nebeneinander: Gruppen, die sich zeitlich berühren. Eigenes außen, Gemeinsames in der Mitte
+    const gruppen = []; let ende = -1;
+    l.forEach(x => { if (x.a >= ende) gruppen.push([]); gruppen[gruppen.length - 1].push(x); ende = Math.max(ende, x.b); });
+    gruppen.forEach(g => {
+      const spur = s => { const b = []; g.filter(x => x.s === s).forEach(x => { let i = b.findIndex(e => e <= x.a); if (i < 0) i = b.length; b[i] = x.b; x.i = i; }); return b.length; };
+      const n = [spur(0), spur(1), spur(2)], rand = n[2] && n[0] + n[1] ? 100 / (1 + !!n[0] + !!n[1]) : 50, von = [0, 100 - rand, n[0] ? rand : 0], br = [rand, rand, 100 - (n[0] ? rand : 0) - (n[1] ? rand : 0)];
+      g.forEach(x => { x.w = br[x.s] / n[x.s]; x.l = von[x.s] + x.i * x.w; });
+    });
+    const block = x => { const t = x.t, eng = x.w < 45, z = t.mehr ? (t.von < k ? 'bis ' + t.ende : 'ab ' + t.zeit) : !t.ende ? 'ab ' + t.zeit : eng ? `${t.zeit}</span> <span>bis ${t.ende}` : `${t.zeit} bis ${t.ende}`, mehr = [t.ort, x.s === 2 && kal(t.kal).wer !== 'Beide' && kal(t.kal).name].filter(Boolean).map(esc);
+      return `<button type="button" class="bl ${kal(t.kal).farbe}${x.b <= jetzt ? ' vorbei' : ''}" data-t="${esc(t.id)}" style="left:calc(${x.l}% + 2px);width:calc(${x.w}% - 4px)"><b>${esc(t.text)}</b><small><span>${z}${x.w > 60 ? '\u00a0Uhr' : ''}</span>${x.w > 60 ? mehr.map(y => ' · ' + y).join('') : ''}</small>${x.w > 60 ? '' : mehr.map(y => `<small>${y}</small>`).join('')}</button>`; };
+
+    $('woche').innerHTML = (hin || ganz ? `<div class="tg-ganz">${hin && `<div class="hinweis">${hin}</div>`}${ganz}</div>` : '')
+      + (l.length ? `<div class="tg-kopf">${PERSONEN.slice(0, 2).map((p, i) => `<span class="${spalte(i)}">${esc(p)}</span>`).join('')}</div>` : '') + `<div class="tg${l.length ? '' : ' leer'}"><div class="tg-f">${l.map(block).join('')}</div></div>`;
+    const feld = $('woche').querySelector('.tg-f'), tg = feld.parentNode, bl = [...feld.children];
+
+    // Jeder Termin wird so hoch, dass sein Text ganz hineinpasst; die Abschnitte darunter wachsen mit
+    l.forEach((x, i) => { const d = seg.filter(s => s.a >= x.a && s.b <= x.b), fehlt = bl[i].offsetHeight + 4 - d.reduce((s, y) => s + y.h, 0); if (fehlt > 0) d.forEach(s => s.h += fehlt / d.length); });
+    let y = 0; const pos = new Map(); seg.forEach(s => { s.y = y; pos.set(s.a, y); y += s.h; }); if (seg.length) pos.set(seg[seg.length - 1].b, y);
+    l.forEach((x, i) => { bl[i].style.top = pos.get(x.a) + 2 + 'px'; bl[i].style.height = pos.get(x.b) - pos.get(x.a) - 4 + 'px'; });
+
+    const knopf = (cls, text, a, b, wer, stil) => `<button type="button" class="${cls}" style="${stil}" data-neu="${k}" data-zeit="${uhr(a)}" data-ende="${uhr(b)}" data-wer="${esc(wer)}" aria-label="Neuer Termin um ${uhr(a)} Uhr, ${esc(wer)}">${text}</button>`;
+    let zus = seg.filter(s => s.fr).map(s => {
+      const stil = `top:${s.y + 2}px;height:${s.h - 4}px`; if (s.b <= jetzt) return `<div class="bd vorbei" style="${stil}">Beide frei</div>`;
+      const los = Math.max(s.a, Math.ceil(jetzt / 15) * 15), a = s.a === 480 && s.b < 1440 && los === 480 ? Math.max(480, s.b - 60) : los;
+      return knopf('bd', `<span>${s.b - s.a > 900 || !l.length ? 'Den ganzen Tag frei' : 'Beide frei'}</span><small>${s.b === 1440 ? '' : s.a === 480 ? 'bis ' + uhr(s.b) + '\u00a0Uhr' : spanne(s.b - los)}</small>`, Math.min(a, 1410), Math.min(a + 60, s.b, 1439), 'Beide', stil);
+    }).join('');
+    // Hat nur einer etwas, ist beim anderen Platz zum Eintragen
+    [0, 1].forEach(p => {
+      let r = null; const zu = () => { if (r && r.h >= 40 && r.b > jetzt) zus += knopf('fr', 'frei', Math.max(r.a, Math.ceil(jetzt / 15) * 15), r.b, PERSONEN[p], `left:calc(${p * 50}% + 2px);width:calc(50% - 4px);top:${r.y + 2}px;height:${r.h - 4}px`); r = null; };
+      seg.forEach(s => { if (s.fr || !l.some(x => trifft(x, s)) || l.some(x => (x.s === p || x.s === 2) && trifft(x, s))) return zu(); if (r) { r.h += s.h; r.b = s.b; } else r = { ...s }; }); zu();
+    });
+    const da = seg.find(s => s.a <= jetzt && s.b > jetzt);
+    if (k === h && da) zus += `<div class="jetzt" style="top:${da.fr ? da.y : da.y + da.h * (jetzt - da.a) / (da.b - da.a)}px"></div>`;
+    feld.insertAdjacentHTML('beforeend', zus); feld.style.height = tg.style.height = y + 'px';
+    tg.insertAdjacentHTML('afterbegin', [...pos].filter(([m]) => l.length && m < 1440 && !(m === 480 && frei[0] && frei[0][0] === 480)).map(([m, o]) => `<span class="tg-z" style="top:${o}px">${uhr(m)}</span>`).join(''));
+  }
+  /** Neuer Termin mit Zeit und Person aus der angetippten Lücke */
+  function neuInLuecke(x) {
+    openWir('termin', null, x.neu); const k = eintragbar().find(y => y.wer === x.wer); if (k) W.wer = k.id;
+    $('wirZeit').value = x.zeit; $('wirEnde').value = x.ende; $('wirGanz').setAttribute('aria-checked', 'false'); renderWirSheet();
+  }
+  $('woZurueck').addEventListener('click', () => zeigeTag(''));
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && S.view === 'wir' && W.tag && !wirOffen() && !isSetOpen()) zeigeTag(''); }, true); // vor den Fenstern, sonst schließt ein Druck beides
+  let wisch = null;
+  $('woche').addEventListener('touchstart', ev => { const t = ev.touches[0]; wisch = W.tag && ev.touches.length === 1 && t.clientX > 30 ? [t.clientX, t.clientY] : null; }, { passive: true });
+  $('woche').addEventListener('touchend', ev => {
+    if (!wisch) return; const t = ev.changedTouches[0], x = t.clientX - wisch[0], y = t.clientY - wisch[1]; wisch = null;
+    const k = plusTage(W.tag, x < 0 ? 1 : -1); if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y) && tagGibtEs(k)) zeigeTag(k);
+  });
+  let tagBreite = 0; addEventListener('resize', () => { if (W.tag && innerWidth !== tagBreite) { tagBreite = innerWidth; renderTag(); } });
+
   // ───────── Planer: Eingabe ─────────
   const wirOffen = () => $('wirSheet').classList.contains('open');
   /** e = vorhandener Termin oder Merkeintrag, sonst Vorgaben wie { typ, von } */
   function openWir(typ, e, von) {
     if (!W.d) return;
-    W.edit = e || null; W.typ = typ; const h = W.d.heute, start = von || (W.woche ? plusTage(h, 7 - wochentag(h)) : h);
+    W.edit = e || null; W.typ = typ; const h = W.d.heute, start = von || W.tag || (W.woche ? plusTage(h, 7 - wochentag(h)) : h);
     $('wirText').value = e ? e.text : ''; $('wirText').classList.remove('missing');
     W.wer = e && e.kal || (eintragbar().find(k => k.wer === 'Beide') || eintragbar()[0] || { id: '' }).id; W.merkArt = e && e.art || W.art || 'Idee';
     $('wirVon').value = e && e.von || start; $('wirBis').value = e && e.bis || ''; $('wirZeit').value = e && e.zeit || ''; $('wirEnde').value = e && e.ende || '';
@@ -1424,7 +1533,9 @@
   $('artChips').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { W.art = b.dataset.a; renderMerk(); } });
   $('view-wir').addEventListener('click', ev => {
     if (ev.target.closest('[data-faellig]')) { W.art = ''; renderMerk(); return $('merk').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
-    const b = ev.target.closest('[data-hak],[data-m],[data-t],[data-neu]'); if (!b) return; const x = b.dataset;
+    const b = ev.target.closest('[data-hak],[data-m],[data-t],[data-neu],[data-tag]'); if (!b) return; const x = b.dataset;
+    if (x.tag) return zeigeTag(x.tag);
+    if (x.zeit) return neuInLuecke(x);
     const m = W.d.liste.find(y => y.id === (x.hak || x.m));
     if (x.hak) return wirSende('apiPlanerMerk', { ...m, fertig: !m.fertig });
     if (x.m) return openWir('merk', m);
