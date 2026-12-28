@@ -26,7 +26,7 @@
 
   // Breites Fenster = Desktop-Ansicht (gleiche Grenze wie im CSS)
   const WIDE = window.matchMedia('(min-width: 960px)');
-  const pieVisible = () => (WIDE.matches && S.view !== 'history') || $('pieModal').classList.contains('open');
+  const pieVisible = () => (WIDE.matches && S.view !== 'history' && S.view !== 'wir') || $('pieModal').classList.contains('open');
 
   // ───────── Nutzeroberfläche ─────────
   // Weitere Designs liefert das Script (siehe eigenes). Die Wahl gilt je Gerät und liegt samt CSS lokal, damit sie schon beim Öffnen stimmt.
@@ -127,6 +127,7 @@
     $('next').disabled = d.key >= d.nowKey;
 
     const m = d.month;
+    $('budBtn').classList.toggle('hidden', !monthOk());
     $('noMonth').classList.toggle('hidden', !!(m && !m.unsupported));
     $('view-month').classList.toggle('no-data', !m || !!m.unsupported);
     if (!m || m.unsupported) {
@@ -205,7 +206,7 @@
     const over = side.rest != null && side.rest < 0;
     return `<div class="t"><i></i>${title}</div>
       <div class="v num ${over ? 'neg' : ''}">${eur(side.rest)}\u00a0€</div>
-      <div class="of num"><span class="nb">${eur(side.spent, 0)} von ${eur(budget, 0)}\u00a0€</span> ausgegeben</div>
+      <div class="of num"><span class="nb">${eur(side.spent, 0)} von ${eur(budget, 0)}\u00a0€</span> ausgegeben</div>${carry ? `<div class="of num her"><span class="nb">${eur(side.budget, 0)}\u00a0€ ${carry < 0 ? '−' : '+'} ${eur(Math.abs(Math.round(budget) - Math.round(side.budget)), 0)}\u00a0€</span> Übertrag</div>` : ''}
       <div class="bar"><b class="${over ? 'over' : ''}" style="width:${over ? 100 : pct}%"></b></div>`;
   }
 
@@ -773,7 +774,7 @@
 
   $('prev').addEventListener('click', () => step(-1));
   $('next').addEventListener('click', () => step(1));
-  $('refresh').addEventListener('click', () => { load(S.key); loadHistory(S.view !== 'history'); loadFix(S.view !== 'fix'); });
+  $('refresh').addEventListener('click', () => { load(S.key); if (S.view === 'wir') loadWir(); loadHistory(S.view !== 'history'); loadFix(S.view !== 'fix'); });
 
   function shiftKey(key, delta) {
     let [y, m] = key.split('-').map(Number); m += delta;
@@ -942,7 +943,7 @@
     return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
   }
 
-  $('fab').addEventListener('click', () => openSheet(null));
+  $('fab').addEventListener('click', () => S.view === 'wir' ? openWir('termin') : S.view === 'month' ? openSheet(null) : neueAusgabe());
   $('scrim').addEventListener('click', closeSheet);
   $('sideSeg').addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b || b.disabled) return;
@@ -1078,17 +1079,17 @@
   let setT;
   function setTitle(err) {
     clearTimeout(setT);
-    $('setTitle').textContent = err || { menu: 'Einstellungen', offen: SET.wer + ' · noch offen', ausgleich: 'Wurde ausgeglichen?', budget: 'Budgets anpassen', ober: 'Nutzeroberfläche', kosten: SET.part === 'split' ? 'Aufteilung anpassen' : 'Fixkosten anpassen', frage: SET.ask && SET.ask.title }[SET.page];
+    $('setTitle').textContent = err || { menu: 'Einstellungen', offen: SET.wer + ' · noch offen', ausgleich: 'Wurde ausgeglichen?', budget: 'Budgets anpassen', ober: 'Nutzeroberfläche', push: 'Benachrichtigungen', kal: 'Kalender im Planer', kosten: /^p\d/.test(SET.part) ? 'Einkommen von ' + fixData.names[SET.part[1]] : SET.part === 'split' ? 'Aufteilung anpassen' : 'Fixkosten anpassen', frage: SET.ask && SET.ask.title }[SET.page];
     $('setTitle').className = err ? 'failed' : '';
     if (err) setT = setTimeout(() => setTitle(), 4000);
   }
   function setPage(page) {
     SET.page = page;
     $('setSheet').querySelectorAll('[data-p]').forEach(el => el.classList.toggle('hidden', el.dataset.p !== page));
-    $('setBack').classList.toggle('hidden', page === 'menu' || page === 'kosten' || page === 'offen' || (page === 'ausgleich' && SET.direkt));
-    $('setActions').classList.toggle('hidden', page === 'menu' || page === 'offen' || page === 'ober');
+    $('setBack').classList.toggle('hidden', page === 'menu' || page === 'kosten' || page === 'offen' || page === 'budget' || page === 'ausgleich' || page === 'kal');
+    $('setActions').classList.toggle('hidden', page === 'menu' || page === 'offen' || page === 'ober' || page === 'push');
     $('ausDel').classList.toggle('hidden', page !== 'ausgleich' || SET.rest || !S.data.month.ausgleich);
-    $('setNext').textContent = page === 'frage' ? SET.ask.yes : page === 'ausgleich' ? 'Ja, ausgeglichen' : 'Weiter';
+    $('setNext').textContent = page === 'frage' ? SET.ask.yes : page === 'ausgleich' ? 'Ja, ausgeglichen' : page === 'kal' ? 'Speichern' : 'Weiter';
     $('setNext').disabled = page === 'frage';
     // kurz gesperrt, damit ein Doppeltipp auf "Weiter" nicht gleich bestätigt
     if (page === 'frage') setTimeout(() => { if (SET.page === 'frage' && !SET.busy) $('setNext').disabled = false; }, 700);
@@ -1096,29 +1097,12 @@
   }
   function openSet() {
     if (!S.data) return;
-    const m = S.data.month, ok = monthOk(), now = S.data.key === S.data.nowKey;
-    const row = (page, title, sub, on) => `<button type="button" class="set-row" data-go="${page}"${on ? '' : ' disabled'}><span class="l">${title}<small>${sub}</small></span>
+    const row = (page, title, sub) => `<button type="button" class="set-row" data-go="${page}"><span class="l">${title}<small>${sub}</small></span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></button>`;
-    const nb = t => `<span class="nb">${t}</span>`;
-    let aus = '', bud = '';
-    if (ok) {
-      const o = carryOpen(m);
-      aus = m.ausgleich ? `${nb((Math.abs(o) < 0.005 ? '✓ ' : '') + money(m.ausgleich.amount))} ausgeglichen${m.ausgleich.text ? ' · ' + esc(m.ausgleich.text) : ''}${o < -0.004 ? ' · ' + nb('noch ' + money(-o) + ' offen') : ''}`
-        : m.carry < 0 ? `${nb(money(m.carry))} aus dem ${prevName()}` : `Der ${prevName()} hatte kein Minus`;
-      bud = `${nb(NAME.food + ' ' + money(m.food.budget))} · ${nb(NAME.fun + ' ' + money(m.fun.budget))}`;
-    } else aus = bud = now ? 'Erst nach dem ersten Eintrag im Monat möglich' : 'Nur im laufenden Monat möglich';
-    $('setMenu').innerHTML = row('ausgleich', 'Übertrag ausgleichen', aus, ok && (m.carry < 0 || !!m.ausgleich)) + row('budget', 'Budgets anpassen', bud, ok) +
-      (DESIGNS.length ? row('ober', 'Nutzeroberfläche', esc(design ? design.name : 'Dunkel'), true) : '') +
-      (window.haushaltPush && S.data.pushKey ? row('push', 'Testnachricht', 'Kommt nach etwa 10\u00a0Sekunden, auch bei geschlossener App', true) : '');
+    pushHolen();
+    $('setMenu').innerHTML = (DESIGNS.length ? row('ober', 'Nutzeroberfläche', esc(design ? design.name : 'Dunkel')) : '') + (window.haushaltPush && S.data.pushKey ? row('push', 'Benachrichtigungen', pushText()) : '');
     SET.busy = SET.direkt = SET.rest = false; setPage('menu');
     $('scrim').classList.add('open'); $('setSheet').classList.add('open');
-  }
-  async function pushTest() {
-    closeSet(); setSync('busy');
-    try {
-      await window.haushaltPush(S.data.pushKey); toast('Kommt gleich. Du kannst die App jetzt schließen.');
-      await call('apiPushTest'); setSync('ok');
-    } catch (e) { setSync('err'); toast(errMsg(e), true); }
   }
   function openOber() {
     const probe = 'radial-gradient(circle, #15161a 27%, transparent 28% 55%, #15161a 56%), conic-gradient(#cf2f3a 25%, #84c8f3 0 50%, #f3cf3f 0 75%, #4ade9b 0)';
@@ -1175,7 +1159,7 @@
   }
   const line = (l, v) => `<div><span>${l}</span><b class="num">${v}</b></div>`;
   const change = (a, b) => `<s>${money(a)} →</s> ${money(b)}`;
-  function ask(o) { SET.ask = o; $('setSum').innerHTML = o.rows; $('setNote').textContent = o.note; setPage('frage'); }
+  function ask(o) { SET.ask = o; $('setSum').innerHTML = o.rows; zeigeMit(o.mit); $('setNote').textContent = o.note; setPage('frage'); }
 
   /** Das Fenster ist selbst die Bestätigung, deshalb wird danach direkt gespeichert. */
   function saveAusgleich() {
@@ -1206,7 +1190,8 @@
     ask({ from: 'budget', ab: b.key, title: 'Budget wirklich ändern?', yes: 'Ja, ändern', done: '✓\u00a0' + (b.tab ? 'Budget geändert' : 'Budget vorgemerkt'), cls: 'saved',
       rows: line('Gilt ab', esc(nbsp(b.name))) + diff.map(k => line(NAME[k], change(alt[k], neu[k]))).join('') +
         (jetzt ? line('Noch verfügbar', change(m.restTotal, m.restTotal + neu.food - alt.food + neu.fun - alt.fun)) : ''),
-      note: b.tab ? 'Steht danach auch im Google Sheet.' : 'Kommt ins Google Sheet, sobald das Blatt ' + nbsp(b.name) + ' angelegt wird.',
+      mit: jetzt ? mitFix(diff.map(k => ({ k, alt: alt[k], neu: neu[k] }))) : null,
+      note: (jetzt && !fixData ? 'Die Fixkosten bitte extra ändern. ' : !jetzt && diff.length ? 'Die Fixkosten bleiben vorerst gleich. ' : '') + (b.tab ? 'Steht danach auch im Google Sheet.' : 'Kommt ins Google Sheet, sobald das Blatt ' + nbsp(b.name) + ' angelegt wird.'),
       call: ['apiSetBudgets', S.key, neu, alt, b.key] });
   }
   async function runAsk() {
@@ -1214,10 +1199,11 @@
     SET.busy = true; $('setNext').disabled = true; $('setNext').textContent = 'Speichert …';
     S.busy++; setSync('busy');
     try {
-      const d = await call(...o.call);
+      const mit = o.mit && $('mit').getAttribute('aria-checked') === 'true', d = await call(...o.call, ...(mit ? [o.mit.wert] : []));
       SET.busy = false; closeSet();
       if (o.from === 'kosten') showFix(d);
       else { loadHistory(true); S.lastJson = ''; if (S.key === key) applyState(d); }
+      if (mit) o.from === 'kosten' ? load(S.key, { silent: true }) : loadFix(true);
       setSync('ok'); toast(o.done, o.cls);
     } catch (e) {
       if (o.from === 'kosten') {
@@ -1228,22 +1214,23 @@
       await load(key, { silent: true }); // aktuelle Zahlen holen, damit der nächste Versuch auf dem echten Stand beruht
       SET.busy = false; setSync('err');
       const m = S.data.month;
-      if (o.from === 'ausgleich' && !(m && (m.carry < 0 || m.ausgleich))) openSet(); else goSet(o.from, o.ab);
+      if (o.from === 'ausgleich' && !(m && (m.carry < 0 || m.ausgleich))) closeSet(); else goSet(o.from, o.ab);
       if (isSetOpen()) setTitle('Nicht gespeichert');
       toast(errMsg(e), true);
     } finally { S.busy--; }
   }
 
   $('gear').addEventListener('click', openSet);
+  $('budBtn').addEventListener('click', () => { SET.busy = SET.rest = false; goSet('budget'); $('scrim').classList.add('open'); $('setSheet').classList.add('open'); });
   $('setClose').addEventListener('click', closeSet);
   $('scrim').addEventListener('click', closeSet);
   $('setBack').addEventListener('click', () => { if (SET.busy) return; if (SET.page === 'frage') setPage(SET.ask.from); else openSet(); });
-  $('setMenu').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (b && !b.disabled) b.dataset.go === 'ober' ? openOber() : b.dataset.go === 'push' ? pushTest() : goSet(b.dataset.go); });
+  $('setMenu').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (b && !b.disabled) b.dataset.go === 'ober' ? openOber() : b.dataset.go === 'push' ? openPush() : goSet(b.dataset.go); });
   $('oberListe').addEventListener('click', ev => {
     const b = ev.target.closest('[data-i]'); if (!b) return;
     waehleDesign(DESIGNS[b.dataset.i - 1] || null); openOber(); $('oberListe').children[b.dataset.i].focus();
   });
-  $('setNext').addEventListener('click', () => ({ ausgleich: saveAusgleich, budget: askBudget, kosten: askKosten, frage: runAsk })[SET.page]());
+  $('setNext').addEventListener('click', () => ({ ausgleich: saveAusgleich, budget: askBudget, kosten: askKosten, kal: saveKal, frage: runAsk })[SET.page]());
   $('ausDel').addEventListener('click', askAusDel);
   $('budAb').addEventListener('change', () => { setTitle(); budMonth(); });
   $('setSheet').addEventListener('submit', ev => ev.preventDefault());
@@ -1255,16 +1242,18 @@
 
   // ───────── Verlauf ─────────
   $('viewSeg').addEventListener('click', ev => {
-    const b = ev.target.closest('button'); if (!b) return;
+    const b = ev.target.closest('[data-view]'); if (!b) return;
     S.view = b.dataset.view;
     $('viewSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     $('view-month').classList.toggle('hidden', S.view !== 'month');
     $('view-history').classList.toggle('hidden', S.view !== 'history');
     $('view-fix').classList.toggle('hidden', S.view !== 'fix');
+    $('view-wir').classList.toggle('hidden', S.view !== 'wir'); document.body.classList.toggle('wir', S.view === 'wir');
+    const neu = S.view === 'wir' ? 'Neuer Eintrag' : 'Neue Ausgabe'; $('fab').querySelector('span').textContent = neu; $('fab').setAttribute('aria-label', neu);
     document.body.classList.toggle('hist', S.view !== 'month'); // ohne Monatsauswahl
     monthMenu(false); slotPie();
     window.scrollTo(0, 0);
-    if (S.view === 'history') loadHistory(); else if (S.view === 'fix') loadFix(); else if (S.data && pieVisible()) renderPieBig();
+    if (S.view === 'history') loadHistory(); else if (S.view === 'wir') loadWir(); else if (S.view === 'fix') loadFix(); else if (S.data && pieVisible()) renderPieBig();
   });
 
   let histNr = 0;
@@ -1291,7 +1280,7 @@
     const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
     const avgF = avg(full.map(x => x.food)), avgZ = avg(full.map(x => x.fun));
     $('avgFood').innerHTML = `${eur(avgF + avgZ, 0)} <small style="font-size:20px;color:var(--muted)">€ / Monat</small>`;
-    $('avgSub').innerHTML = `<span>Ø ${NAME.food} ${eur(avgF, 0)}\u00a0€</span><span>Ø Freizeit ${eur(avgZ, 0)}\u00a0€</span><span>${full.length} abgeschlossene Monate</span>`;
+    $('avgSub').innerHTML = `<span>Ø ${NAME.food} ${eur(avgF, 0)}\u00a0€</span><span>Ø Freizeit ${eur(avgZ, 0)}\u00a0€</span><span>${full.length} ${full.length === 1 ? 'abgeschlossener Monat' : 'abgeschlossene Monate'}</span>`;
     $('chartFood').innerHTML = barChart(last, 'food', 'foodBudget', 'var(--food)');
     $('chartFun').innerHTML = barChart(last, 'fun', 'funBudget', 'var(--fun)');
     $('monthList').innerHTML = h.slice().reverse().map(x => `
@@ -1306,6 +1295,225 @@
     const b = ev.target.closest('[data-key]'); if (!b) return;
     $('viewSeg').querySelector('[data-view="month"]').click();
     S.key = b.dataset.key; load(S.key);
+  });
+
+  // ───────── Planer ─────────
+  // Termine stehen nur im Google Kalender, die Merkliste nur im Sheet. Tage sind überall Texte wie "2026-12-28".
+  const W = { d: null, woche: 0, art: '', edit: null, typ: 'termin', wer: '', merkArt: 'Idee' };
+  const ARTEN = ['Idee', 'Urlaub', 'Erinnerung'], MEHRZAHL = { Idee: 'Ideen', Urlaub: 'Urlaub', Erinnerung: 'Erinnerungen' };
+  const tagD = k => new Date(k + 'T12:00:00Z');
+  const plusTage = (k, n) => new Date(tagD(k).getTime() + n * 864e5).toISOString().slice(0, 10);
+  const wochentag = k => (tagD(k).getUTCDay() + 6) % 7; // 0 = Montag
+  const tagText = (k, o) => tagD(k).toLocaleDateString('de-DE', { timeZone: 'UTC', ...o });
+  const kurz = k => tagText(k, { day: 'numeric', month: 'numeric' });
+  function kalenderwoche(k) { const d = plusTage(k, 3 - wochentag(k)); return 1 + Math.floor((tagD(d) - tagD(d.slice(0, 4) + '-01-01')) / 6048e5); }
+  const kal = id => W.d.kalender.find(x => x.id === id) || { name: id, farbe: 'px' }, eintragbar = () => W.d.kalender.filter(k => k.schreiben);
+  const werHtml = t => `<span class="wer ${kal(t.kal).farbe}">${esc(kal(t.kal).name)}</span>`;
+  const amTag = k => W.d.termine.filter(t => t.von <= k && t.bis >= k).sort((a, b) => (a.zeit || '').localeCompare(b.zeit || ''));
+  const HAKEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l5 5L19.500 7"/></svg>';
+  const hak = m => `<button type="button" class="hak" role="checkbox" aria-checked="${!!m.fertig}" data-hak="${esc(m.id)}" aria-label="${esc(m.text)} erledigt">${HAKEN}</button>`;
+
+  async function loadWir() {
+    setSync('busy');
+    try { zeigeWir(await call('apiGetPlaner')); setSync('ok'); }
+    catch (e) { setSync('err'); if (!W.d) $('wirBig').textContent = 'Nicht geladen'; toast(errMsg(e), true); }
+  }
+  /** Änderungen an der Merkliste kommen ohne Termine zurück, die bleiben dann stehen. */
+  function zeigeWir(d) { W.d = { ...W.d, ...d }; renderKopf(); renderWoche(); renderMerk(); }
+
+  /** Überfälliges steht nur in der Merkliste, oben führt ein Knopf dorthin. */
+  const ueberfaellig = m => !m.fertig && !!m.datum && m.datum < W.d.heute;
+  function renderKopf() {
+    const n = W.d.liste.filter(ueberfaellig).length, faellig = n ? `<button type="button" class="carry minus nb" data-faellig>${n}\u00a0überfällig</button>` : '';
+    const h = W.d.heute, t = W.d.termine.filter(x => x.bis > h || (x.bis === h && (!x.zeit || (x.ende < x.zeit ? '24' : x.ende) > W.d.jetzt)))
+      .sort((a, b) => ((a.von < h ? h : a.von) + (a.zeit || '')).localeCompare((b.von < h ? h : b.von) + (b.zeit || '')))[0];
+    $('wirBig').textContent = t ? t.text : 'Nichts geplant';
+    if (!t) return $('wirSub').innerHTML = faellig;
+    const wann = t.von <= h ? 'Heute' : t.von === plusTage(h, 1) ? 'Morgen' : tagText(t.von, { weekday: 'long', day: 'numeric', month: 'long' });
+    $('wirSub').innerHTML = `<span>${esc(wann)}${t.zeit ? `, ${t.zeit}\u00a0Uhr` : ''}</span>${werHtml(t)}${faellig}`;
+  }
+
+  function renderWoche() {
+    const h = W.d.heute, mo = plusTage(h, -wochentag(h) + 7 * W.woche), so = plusTage(mo, 6);
+    $('wocheTitel').textContent = `${kurz(mo)} bis ${kurz(so)}`; $('wocheNr').textContent = 'KW\u00a0' + kalenderwoche(mo);
+    $('wocheSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.w === W.woche));
+    const faelligAm = k => W.d.liste.filter(m => m.datum === k && !m.fertig), hinAm = k => W.d.hinweise.filter(x => x.tag === k);
+    // Freie Tage hintereinander und Tage mit demselben mehrtägigen Termin werden eine Zeile, Vergangenes und Kommendes getrennt
+    const inhalt = k => k === h || faelligAm(k).length || hinAm(k).length || amTag(k).some(t => t.bis === t.von) ? k : (k < h) + amTag(k).map(t => t.id).join();
+    const reihen = [];
+    Array.from({ length: 7 }, (_, i) => plusTage(mo, i)).forEach(k => { const l = reihen[reihen.length - 1]; if (l && inhalt(k) === inhalt(l[0])) l.push(k); else reihen.push([k]); });
+    $('woche').innerHTML = reihen.map(l => {
+      const k = l[0], z = l[l.length - 1], faellig = faelligAm(k), wt = x => tagText(x, { weekday: 'short' }), dt = x => tagD(x).getUTCDate();
+      const ev = amTag(k).map(t => {
+        const zeit = t.mehr ? `<span>${tagText(t.von, { weekday: 'short' })} ${t.zeit}</span> <span>bis ${tagText(t.bis, { weekday: 'short' })} ${t.ende}\u00a0Uhr</span>` : t.zeit ? `<span>${t.zeit}${t.ende ? ' bis ' + t.ende : ''}\u00a0Uhr</span>` : t.bis > t.von ? `<span>bis ${tagText(t.bis, { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>` : '';
+        return `<button type="button" class="ev ${kal(t.kal).farbe}" data-t="${esc(t.id)}"><i></i><span class="t">${esc(t.text)}${zeit || t.ort ? `<small>${[zeit, t.ort && esc(t.ort)].filter(Boolean).join(' · ')}</small>` : ''}</span>${werHtml(t)}</button>`;
+      }).join('') + faellig.map(m => `<div class="ev px">${hak(m)}<button type="button" class="t" style="text-align:left" data-m="${esc(m.id)}">${esc(m.text)}${m.uhr ? `<small><span>${m.uhr}\u00a0Uhr</span></small>` : ''}</button></div>`).join('');
+      const hin = hinAm(k).map(x => esc(x.text)).join(' · '), tag = tagText(k, { weekday: 'long', day: 'numeric', month: 'long' });
+      return `<div class="tag${ev ? '' : ' leer'}${k === h ? ' heute' : k < h ? ' vorbei' : ''}"><button type="button" class="d" data-neu="${k}" aria-label="Neuer Termin am ${tag}"><small>${wt(k)}${z > k ? ' bis ' + wt(z) : ''}</small>${z > k ? '' : `<b class="num">${dt(k)}</b>`}</button>
+        <div class="e">${ev ? (hin && `<div class="hinweis">${hin}</div>`) + ev : `<button type="button" class="frei" data-neu="${k}" aria-label="${hin || 'Frei'}. Neuer Termin am ${tag}">${hin || 'frei'}</button>`}</div></div>`;
+    }).join('');
+  }
+
+  function renderMerk() {
+    const alle = W.d.liste, offen = alle.filter(m => !m.fertig), n = a => offen.filter(m => !a || m.art === a).length;
+    $('merkZahl').textContent = offen.length + '\u00a0offen';
+    $('artChips').innerHTML = ['', ...ARTEN].map(a => `<button type="button" class="chip${W.art === a ? ' on' : ''}" aria-pressed="${W.art === a}" data-a="${a}">${a ? MEHRZAHL[a] : 'Alle'} ${n(a)}</button>`).join('');
+    const l = alle.filter(m => !W.art || m.art === W.art).sort((a, b) => !!a.fertig - !!b.fertig || (a.datum || '9').localeCompare(b.datum || '9'));
+    $('merk').innerHTML = l.map(m => `<div class="mk${m.fertig ? ' fertig' : ''}">${hak(m)}<button type="button" class="t" data-m="${esc(m.id)}">${esc(m.text)}${m.notiz || m.datum ? `<small>${[m.datum && `<span class="nb${ueberfaellig(m) ? ' neg">seit ' : '">bis '}` + kurz(m.datum) + '</span>', m.notiz && esc(m.notiz)].filter(Boolean).join(' · ')}</small>` : ''}</button>${W.art ? '' : `<span class="art">${m.art}</span>`}</div>`).join('')
+      || '<div class="empty-state">Noch nichts gemerkt.<br>Tippe auf <b>+</b>, um etwas festzuhalten.</div>';
+  }
+
+  // ───────── Planer: Eingabe ─────────
+  const wirOffen = () => $('wirSheet').classList.contains('open');
+  /** e = vorhandener Termin oder Merkeintrag, sonst Vorgaben wie { typ, von } */
+  function openWir(typ, e, von) {
+    if (!W.d) return;
+    W.edit = e || null; W.typ = typ; const h = W.d.heute, start = von || (W.woche ? plusTage(h, 7 - wochentag(h)) : h);
+    $('wirText').value = e ? e.text : ''; $('wirText').classList.remove('missing');
+    W.wer = e && e.kal || (eintragbar().find(k => k.wer === 'Beide') || eintragbar()[0] || { id: '' }).id; W.merkArt = e && e.art || W.art || 'Idee';
+    $('wirVon').value = e && e.von || start; $('wirBis').value = e && e.bis || ''; $('wirZeit').value = e && e.zeit || ''; $('wirEnde').value = e && e.ende || '';
+    $('wirGanz').setAttribute('aria-checked', !(e && e.zeit));
+    $('wirNotiz').value = e && e.notiz || ''; $('wirDat').value = e && e.datum || ''; $('wirUhr').value = e && e.uhr || '';
+    wirLoeschen(false); renderWirSheet();
+    $('scrim').classList.add('open'); $('wirSheet').classList.add('open');
+    if (!e) setTimeout(() => $('wirText').focus(), 320);
+  }
+  function renderWirSheet() {
+    const t = W.typ === 'termin', e = W.edit, neu = !e || !e.id, ganz = $('wirGanz').getAttribute('aria-checked') === 'true', serie = !!(e && e.serie), fremd = t && !!(e && e.id) && !eintragbar().some(k => k.id === e.kal), mehr = !!(e && e.mehr), fest = serie || fremd || mehr;
+    $('wirTitel').textContent = neu ? (e ? 'Termin planen' : 'Neuer Eintrag') : fest ? 'Termin' : t ? 'Termin bearbeiten' : 'Eintrag bearbeiten';
+    $('wirTyp').classList.toggle('weg', !!e); $('wirTyp').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === W.typ));
+    $('wirText').placeholder = t ? 'Was steht an?' : 'Was wollt ihr euch merken?';
+    $('wirTermin').classList.toggle('weg', !t); $('wirMerk').classList.toggle('weg', t);
+    $('wirWer').innerHTML = (fest ? [kal(e.kal)] : eintragbar()).map(k => `<button type="button" class="chip ${k.farbe}${W.wer === k.id ? ' on' : ''}" aria-pressed="${W.wer === k.id}" data-k="${esc(k.id)}"><i></i>${esc(k.name)}</button>`).join('');
+    $('wirArt').innerHTML = ARTEN.map(a => `<button type="button" class="chip${W.merkArt === a ? ' on' : ''}" aria-pressed="${W.merkArt === a}" data-a="${a}">${a}</button>`).join('');
+    $('wirVonName').textContent = ganz ? 'Von' : 'Am';
+    $('wirBisZ').classList.toggle('weg', !ganz); $('wirZeitZ').classList.toggle('weg', ganz); $('wirDatZ').classList.toggle('weg', W.merkArt !== 'Erinnerung'); $('wirUhrZ').classList.toggle('weg', !$('wirDat').value);
+    $('wirNote').textContent = serie ? 'Dieser Termin wiederholt sich. Ändern könnt ihr ihn im Google Kalender.' : mehr ? 'Dieser Termin geht mit Uhrzeit über mehrere Tage. Ändern könnt ihr ihn im Google Kalender.' : fremd ? 'Dieser Kalender wird hier nur angezeigt.' : eintragbar().length ? 'Steht nach dem Speichern in eurem Google Kalender.' : 'Erst bei „Kalender im Planer“ einen Kalender zum Eintragen freigeben.';
+    $('wirDel').classList.toggle('weg', neu); $('wirPlan').classList.toggle('weg', t || neu);
+    $('wirKnoepfe').classList.toggle('weg', fest);
+    $('wirSheet').querySelectorAll('#wirText, #wirTermin input, #wirTermin button').forEach(x => x.disabled = fest);
+  }
+  function closeWir() { $('scrim').classList.remove('open'); $('wirSheet').classList.remove('open'); if (document.activeElement) document.activeElement.blur(); }
+  function wirLoeschen(frage) {
+    const b = $('wirDel'); if (!b.dataset.html) b.dataset.html = b.innerHTML;
+    b.classList.toggle('confirm', frage); b.innerHTML = frage ? 'Löschen?' : b.dataset.html;
+  }
+  async function wirSende(fn, wert, text, cls) {
+    if (S.busy) return; S.busy++; setSync('busy');
+    try { zeigeWir(await call(fn, wert)); setSync('ok'); closeWir(); if (text) toast(text, cls); }
+    catch (e) { setSync('err'); toast(errMsg(e), true); if (/inzwischen/.test(errMsg(e)) && !wirOffen()) loadWir(); } finally { S.busy--; }
+  }
+  /** Minuten bis zum Ende. Kleiner als der Beginn heißt: nach Mitternacht. */
+  const dauer = (a, b) => { const m = x => x.slice(0, 2) * 60 + +x.slice(3); return (m(b) - m(a) + 1440) % 1440; };
+  function wirSpeichern() {
+    const text = $('wirText').value.trim(), id = W.edit && W.edit.id || null, stand = W.edit && W.edit.stand;
+    if (!text) { $('wirText').classList.add('missing'); return $('wirText').focus(); }
+    if (W.typ === 'merk') return wirSende('apiPlanerMerk', { id, stand, text, art: W.merkArt, notiz: $('wirNotiz').value.trim(), datum: W.merkArt === 'Erinnerung' ? $('wirDat').value : '', uhr: W.merkArt === 'Erinnerung' && $('wirDat').value ? $('wirUhr').value : '', fertig: !!(W.edit && W.edit.fertig) }, 'Gespeichert', 'saved');
+    const ganz = $('wirGanz').getAttribute('aria-checked') === 'true', von = $('wirVon').value, bis = ganz && $('wirBis').value || von, zeit = ganz ? '' : $('wirZeit').value, ende = ganz ? '' : $('wirEnde').value;
+    const fehler = !W.wer ? 'Es ist kein Kalender zum Eintragen freigegeben.' : !von ? 'Bitte ein Datum wählen.' : !ganz && !zeit ? 'Bitte eine Uhrzeit wählen.' : bis < von || (ende && (dauer(zeit, ende) === 0 || dauer(zeit, ende) > 720)) ? 'Das Ende liegt vor dem Beginn.' : '';
+    if (fehler) return toast(fehler, true);
+    wirSende('apiPlanerTermin', { id, stand, text, kal: W.wer, von, bis, zeit, ende, ausListe: W.edit && W.edit.ausListe || null }, 'Im Kalender gespeichert', 'saved');
+  }
+
+  $('wocheSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && W.d) { W.woche = +b.dataset.w; renderWoche(); } });
+  $('artChips').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { W.art = b.dataset.a; renderMerk(); } });
+  $('view-wir').addEventListener('click', ev => {
+    if (ev.target.closest('[data-faellig]')) { W.art = ''; renderMerk(); return $('merk').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    const b = ev.target.closest('[data-hak],[data-m],[data-t],[data-neu]'); if (!b) return; const x = b.dataset;
+    const m = W.d.liste.find(y => y.id === (x.hak || x.m));
+    if (x.hak) return wirSende('apiPlanerMerk', { ...m, fertig: !m.fertig });
+    if (x.m) return openWir('merk', m);
+    if (x.t) return openWir('termin', W.d.termine.find(y => y.id === x.t));
+    openWir('termin', null, x.neu);
+  });
+  $('wirTyp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { W.typ = b.dataset.t; renderWirSheet(); } });
+  $('wirWer').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { W.wer = b.dataset.k; renderWirSheet(); } });
+  $('wirArt').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { W.merkArt = b.dataset.a; renderWirSheet(); } });
+  $('wirGanz').addEventListener('click', () => { $('wirGanz').setAttribute('aria-checked', $('wirGanz').getAttribute('aria-checked') !== 'true'); renderWirSheet(); });
+  $('wirDat').addEventListener('input', renderWirSheet);
+  $('wirText').addEventListener('input', () => $('wirText').classList.remove('missing'));
+  $('wirPlan').addEventListener('click', () => openWir('termin', { text: $('wirText').value, ausListe: { id: W.edit.id, stand: W.edit.stand }, kal: W.merkArt === 'Urlaub' ? (eintragbar().find(k => /Urlaub/i.test(k.name)) || {}).id : '', von: $('wirDat').value }));
+  $('wirDel').addEventListener('click', () => {
+    if (!$('wirDel').classList.contains('confirm')) { wirLoeschen(true); return setTimeout(() => wirLoeschen(false), 3000); }
+    wirSende('apiPlanerLoeschen', { typ: W.typ, id: W.edit.id, stand: W.edit.stand }, 'Gelöscht', 'deleted');
+  });
+  $('wirSheet').addEventListener('submit', ev => { ev.preventDefault(); wirSpeichern(); });
+  $('wirZu').addEventListener('click', closeWir); $('scrim').addEventListener('click', closeWir);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && wirOffen()) closeWir(); });
+
+  // ───────── Planer: welche Google Kalender erscheinen, für beide gleich ─────────
+  // Zugriff erlaubt man einmal bei Google, alles Weitere steht hier.
+  const FARBEN = { p1: 'Blau', p2: 'Orange', pb: 'Grün', pu: 'Rosa', pl: 'Lila', px: 'Grau' };
+  let kalNeu = [], kalAuf = '';
+  $('kalBtn').innerHTML = $('budBtn').innerHTML;
+  $('kalBtn').addEventListener('click', () => {
+    if (!W.d) return;
+    kalNeu = W.d.alle.map(k => ({ ...k })); kalAuf = ''; SET.busy = false; renderKal(); setPage('kal'); $('kalListe').scrollTop = 0;
+    $('scrim').classList.add('open'); $('setSheet').classList.add('open');
+  });
+  function renderKal() {
+    $('kalListe').innerHTML = kalNeu.map((k, i) => {
+      const auf = kalAuf === k.id, info = !k.an ? 'Ausgeblendet' : k.hinweis ? 'Kleiner Hinweis am Tag' : (!k.wer ? 'Sonstiges' : k.wer === 'Beide' ? 'Gehört euch beiden' : 'Gehört zu ' + k.wer) + (k.schreiben ? '' : ' · nur ansehen');
+      return `<div class="kk ${k.farbe}${k.an ? '' : ' aus'}"><div class="kk-z"><button type="button" class="kk-n" data-i="${i}" data-w="auf"${k.an && !k.hinweis ? ` aria-expanded="${auf}"` : ' disabled'}><i></i><span id="kk-${i}">${esc(k.name)}<small>${esc(info)}</small></span>${k.an && !k.hinweis ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' : ''}</button>
+        <button type="button" class="schalter" role="switch" aria-checked="${k.an}" aria-labelledby="kk-${i}" data-i="${i}" data-w="an"></button></div>` +
+        (auf && k.an ? `<div class="kk-m"><div class="chips" role="group" aria-label="Gehört zu">${[...PERSONEN, 'Beide', ''].map(p => `<button type="button" class="chip${k.wer === p ? ' on' : ''}" aria-pressed="${k.wer === p}" data-i="${i}" data-w="wer" data-v="${esc(p)}">${esc(p || 'Sonstiges')}</button>`).join('')}</div>
+          <div class="kk-f" role="radiogroup" aria-label="Farbe">${Object.keys(FARBEN).map(f => `<button type="button" class="${f}" role="radio" aria-checked="${k.farbe === f}" aria-label="${FARBEN[f]}" data-i="${i}" data-w="farbe" data-v="${f}"></button>`).join('')}</div>
+          ${k.nurLesen ? '' : `<div class="kk-s"><span id="ks-${i}">In der App eintragen</span><button type="button" class="schalter" role="switch" aria-checked="${k.schreiben}" aria-labelledby="ks-${i}" data-i="${i}" data-w="schreiben"></button></div>`}</div>` : '') + '</div>';
+    }).join('') || '<div class="empty-state">Noch kein Google Kalender verbunden.</div>';
+  }
+  $('kalListe').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-w]'); if (!b || SET.busy) return; const { i, w, v } = b.dataset, k = kalNeu[i];
+    if (w === 'auf') kalAuf = kalAuf === k.id ? '' : k.id; else if (w === 'an' || w === 'schreiben') k[w] = !k[w]; else k[w] = v;
+    if (w === 'an') kalAuf = k.an && !k.hinweis ? k.id : '';
+    renderKal(); const n = $('kalListe').querySelector(`[data-i="${i}"][data-w="${w}"]${v == null ? '' : `[data-v="${CSS.escape(v)}"]`}`); if (n) n.focus({ preventScroll: true });
+  });
+  async function saveKal() {
+    SET.busy = true; $('setNext').disabled = true; $('setNext').textContent = 'Speichert …'; setSync('busy');
+    try {
+      zeigeWir(await call('apiPlanerKalender', kalNeu.map(({ id, an, wer, farbe, schreiben }) => ({ id, an, wer, farbe, schreiben }))));
+      SET.busy = false; closeSet(); setSync('ok'); toast('Gespeichert', 'saved');
+    } catch (e) { SET.busy = false; setPage('kal'); setTitle('Nicht gespeichert'); setSync('err'); toast(errMsg(e), true); }
+  }
+
+  // ───────── Benachrichtigungen: Einstellung je Gerät ─────────
+  const PUSH_ARTEN = [
+    ['Merkliste', [['faellig', 'Fällige Erinnerungen', 'Am eingetragenen Tag'], ['vortag', 'Erinnerung am Vortag', 'Zusätzlich einen Tag vorher'], ['merk', 'Neuer Eintrag', 'In der App, außer deinen eigenen']]],
+    ['Termine', [['tag', 'Tagesüberblick', 'Was heute ansteht'], ['bald', 'Kurz vor einem Termin', 'Eine Stunde vorher, eventuell zusätzlich zu Google'], ['termin', 'Neuer Termin', 'In der App, außer deinen eigenen']]],
+    ['Haushalt', [['ausgabe', 'Neue Ausgabe', 'In der App, außer deinen eigenen'], ['knapp', 'Budget wird knapp', 'Wenn 80\u00a0% ausgegeben sind'], ['drueber', 'Budget überschritten', 'Sobald es ins Minus geht']]],
+  ];
+  const PUSH_IDS = PUSH_ARTEN.flatMap(([, l]) => l.map(x => x[0]));
+  let push = { uhr: '09:00', an: [] }, pushLauf = false; // was gilt, weiß das Script (S.data.push)
+  const pushHolen = () => { if (!pushLauf && S.data.push) push = S.data.push; };
+  const pushText = () => push.an.length ? `<span class="nb">${push.an.length} von ${PUSH_IDS.length}</span> an` : 'Alle aus';
+  $('pushListe').innerHTML = PUSH_ARTEN.map(([titel, l]) => `<h4>${titel}</h4>` + l.map(([id, name, info]) =>
+    `<div class="budget-in"><span id="push-${id}">${name}<small>${info}</small></span><button type="button" class="schalter" role="switch" aria-labelledby="push-${id}" data-push="${id}"></button></div>`).join('')).join('');
+  function zeigePush() {
+    $('pushAlle').setAttribute('aria-checked', push.an.length > 0); $('pushZahl').innerHTML = pushText(); $('pushUhr').value = push.uhr;
+    $('pushListe').querySelectorAll('[data-push]').forEach(b => b.setAttribute('aria-checked', push.an.includes(b.dataset.push)));
+  }
+  function openPush() { pushHolen(); zeigePush(); setPage('push'); $('pushRest').scrollTop = 0; }
+  /** Sofort anzeigen, dann speichern. Schnelles Tippen fasst sich zusammen, bei einem Fehler gilt wieder der alte Stand. */
+  async function pushSetzen(neu) {
+    const vorher = push; push = { ...push, ...neu }; zeigePush();
+    if (!vorher.an.length && !push.an.length) return;
+    if (pushLauf) return; pushLauf = true; setSync('busy');
+    try {
+      let g; do { g = push; S.data.push = await window.haushaltPush(S.data.pushKey, g.an, g.uhr); } while (g !== push);
+      setSync('ok');
+      pushLauf = false;
+    } catch (e) { pushLauf = false; pushHolen(); setSync('err'); toast(errMsg(e), true); }
+    zeigePush();
+  }
+  // Hauptschalter: Ist irgendetwas an, schaltet er alles aus, sonst alles ein
+  $('pushAlle').addEventListener('click', () => pushSetzen({ an: push.an.length ? [] : PUSH_IDS }));
+  $('pushListe').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-push]'); if (!b) return; const id = b.dataset.push;
+    pushSetzen({ an: PUSH_IDS.filter(x => x === id ? !push.an.includes(id) : push.an.includes(x)) });
+  });
+  $('pushUhr').addEventListener('change', () => pushSetzen({ uhr: $('pushUhr').value || '09:00' }));
+  $('pushTest').addEventListener('click', () => {
+    if (!push.an.length || pushLauf) return toast(pushLauf ? 'Einen Moment, wird gespeichert.' : 'Schalte zuerst eine Benachrichtigung ein.', true);
+    toast('Kommt in etwa 10\u00a0Sekunden. Du kannst die App jetzt schließen.'); call('apiPushTest').catch(e => toast(errMsg(e), true));
   });
 
   // ───────── Fixkosten und Aufteilung ─────────
@@ -1360,6 +1568,7 @@
   const fixSync = () => { if (S.view === 'fix' && !document.hidden && !isSetOpen()) loadFix(true); };
   setInterval(fixSync, 30000);
   document.addEventListener('visibilitychange', fixSync);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.view === 'wir' && W.d && !S.busy && !wirOffen()) loadWir(); });
 
   const isFixSum = r => /^Monatlich FIX/i.test(r.label);
   const fixTotal = d => d.total.a + d.total.b;
@@ -1379,10 +1588,11 @@
     const pct = n => Math.round(n * 100) + '\u00a0%';
     const inner = (l, noteHtml, a, icon) => `${icon ? fixDot(l) : ''}<span class="l">${keep(l)}${noteHtml ? `<small>${noteHtml}</small>` : ''}</span><span class="a num">${money(a)}</span>`;
     const row = (l, note, a, cls) => `<div class="fx ${cls || ''}">${inner(l, keep(note), a, !cls)}</div>`;
-    const head = (t, sub, part) => `<div class="list-head"><h2>${t}</h2><span class="sub">${sub}</span>${part ? `<button type="button" class="icon-btn fx-gear" data-part="${part}" aria-label="${t} anpassen">${$('gear').innerHTML}</button>` : ''}</div>`;
+    const head = (t, sub, part) => `<div class="list-head"><h2>${t}</h2><span class="sub">${sub}</span>${part ? `<button type="button" class="anp fx-gear" data-part="${part}" aria-label="${t} anpassen">${$('budBtn').innerHTML}</button>` : ''}</div>`;
     const auf = [...document.querySelectorAll('#fixLeft details[open]')].map(x => x.dataset.l);
     const more = (l, a, sub) => `<details data-l="${l}"${auf.includes(l) ? ' open' : ''}><summary class="fx">${inner(l, '', a, true)}</summary><div class="fx-sub">${sub}</div></details>`;
-    const person = (i, v) => `<div class="person p${i + 1}"><div class="t"><i></i>${esc(d.names[i])}</div><div class="v num">${money(v)}</div><div class="of nb">${pct(d.share[i])} Anteil</div></div>`;
+    const geht = i => !!(d.einkommen && d.einkommen[i] && d.einkommen[i].length); // steht im Sheet eine Formel, ändert man es dort
+    const person = (i, v) => `<${geht(i) ? `button type="button" data-part="p${i}" aria-label="Einkommen von ${esc(d.names[i])} anpassen"` : 'div'} class="person p${i + 1}"><div class="t"><i></i>${esc(d.names[i])}${geht(i) ? `<span class="stift"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3"/></svg>Gehalt</span>` : ''}</div><div class="v num">${money(v)}</div><div class="of nb">${pct(d.share[i])} Anteil</div></${geht(i) ? 'button' : 'div'}>`;
 
     let fix = '';
     if (d.fix) fix = head('Monatlich fix', d.fix.rows.length + '\u00a0Posten', 'fix') + '<div class="list">' + d.fix.rows.map(r => {
@@ -1404,7 +1614,7 @@
     $('fixLeft').innerHTML = split + fix;
   }
   $('view-fix').addEventListener('click', ev => {
-    const g = ev.target.closest('.fx-gear'); if (g) return openKosten(g.dataset.part);
+    const g = ev.target.closest('.fx-gear, .person'); if (g) return openKosten(g.dataset.part);
     if (!ev.target.closest('#fixMini')) return;
     pieSide = 'fix'; pieOpenKey = null; renderPieBig(); document.querySelector('.pie-box').scrollTop = 0;
     $('pieModal').classList.add('open'); document.body.classList.add('pie-open');
@@ -1414,6 +1624,7 @@
   function kostenListe() {
     const d = fixData, mit = (b, hint) => (b ? b.rows : []).filter(x => x.row).map(x => ({ x, hint: hint(x) }));
     if (SET.part === 'split') return [['', mit({ rows: d.split }, () => '')]];
+    if (/^p\d/.test(SET.part)) return [['', mit({ rows: d.einkommen[SET.part[1]] }, () => 'netto im Monat')]];
     return [['', mit(d.fix, () => '')], ['Versicherungen', mit(d.insurance, () => 'im Jahr')], ['Abos', mit(d.abos, x => x.voll ? 'im Monat' : 'im Monat pro Person')]].filter(g => g[1].length);
   }
   function openKosten(part) {
@@ -1422,9 +1633,10 @@
     SET.posten = kostenListe().flatMap(g => g[1]);
     let n = 0;
     $('kosten').innerHTML = kostenListe().map(([t, l]) => (t ? `<h4>${t}</h4>` : '') + l.map(({ x, hint }) =>
-      `<label class="budget-in">${fixDot(x.label)}<span>${esc(x.label)}${hint ? `<small>${hint}</small>` : ''}</span><input class="num" data-n="${n++}" inputmode="decimal" placeholder="0" value="${plain(x.edit)}"><b>€</b></label>`).join('')).join('');
+      `<label class="budget-in">${x.name ? '' : fixDot(x.label)}<span>${esc(x.name || x.label)}${hint ? `<small>${hint}</small>` : ''}</span><input class="num" data-n="${n++}" inputmode="decimal" placeholder="0" value="${plain(x.edit)}"><b>€</b></label>`).join('')).join('');
+    if (/^p\d/.test(part)) { $('kosten').insertAdjacentHTML('afterbegin', '<div class="anteile" id="anteile" aria-live="polite"></div>'); zeigeAnteile(); }
     $('kosten').scrollTop = 0;
-    $('kostenNote').textContent = part === 'split' ? `Betrag für beide zusammen, aufgeteilt wird automatisch ${Math.round(fixData.share[0] * 100)}\u00a0% zu ${Math.round(fixData.share[1] * 100)}\u00a0%.` : '';
+    $('kostenNote').textContent = part === 'split' ? `Betrag für beide zusammen, aufgeteilt wird automatisch ${Math.round(fixData.share[0] * 100)}\u00a0% zu ${Math.round(fixData.share[1] * 100)}\u00a0%.` : /^p\d/.test(part) ? 'Gilt sofort für die ganze Aufteilung.' : '';
     setPage('kosten');
     $('scrim').classList.add('open'); $('setSheet').classList.add('open');
   }
@@ -1437,15 +1649,70 @@
     });
     if (fehlt) { fehlt.focus(); return setTitle('Betrag fehlt'); }
     if (!neu.length) return setTitle('Nichts geändert');
+    if (/^p\d/.test(SET.part)) return askEinkommen(neu);
     const alt = fixTotal(fixData), preis = neu.find(({ x }) => !x.voll && /€/.test(x.note || ''));
-    ask({ from: 'kosten', title: 'Kosten wirklich ändern?', yes: 'Ja, ändern', done: '✓\u00a0Kosten geändert', cls: 'saved',
+    const mit = mitBudget(neu);
+    ask({ from: 'kosten', mit, title: 'Kosten wirklich ändern?', yes: 'Ja, ändern', done: '✓\u00a0Kosten geändert', cls: 'saved',
       rows: neu.map(({ x, hint, n }) => line(esc(x.label) + (hint ? ' ' + hint : ''), change(x.edit, n))).join('') +
         line('Gesamt im Monat', change(alt, alt + neu.reduce((s, { x, n }) => s + (n - x.edit) * x.f, 0))),
-      note: 'Steht danach auch im Google Sheet.' + (neu.some(({ x }) => /Lebensmittel|Freizeit/i.test(x.label)) ? ' Das Budget in der Übersicht änderst du dort extra.' : '') +
+      note: 'Steht danach auch im Google Sheet.' + (!mit && neu.some(({ x }) => /Lebensmittel|Freizeit/i.test(x.label)) ? ' Das Budget in der Übersicht änderst du dort extra.' : '') +
         (preis ? ` Der Text „${preis.x.note}“ im Sheet bleibt stehen.` : ''),
       call: ['apiSetFix', neu.map(({ x, n }) => ({ row: x.row, label: x.label, alt: x.edit, neu: n }))] });
   }
+  $('kosten').addEventListener('input', () => { if ($('anteile')) zeigeAnteile(); });
   $('kosten').addEventListener('input', ev => { ev.target.value = ev.target.value.replace(/[^\d,.]/g, ''); ev.target.parentNode.classList.remove('missing'); setTitle(); });
+
+  /** Neue Prozente und Beträge aus den Eingaben; null, solange etwas fehlt. Die Gesamtkosten bleiben gleich. */
+  function neueAnteile() {
+    const wer = +SET.part[1], summe = l => l.reduce((s, x) => s + x, 0), ein = fixData.einkommen.map(l => summe(l.map(x => x.edit)));
+    ein[wer] = summe([...$('kosten').querySelectorAll('input')].map(i => parseAmount(i.value || '0')));
+    const alle = ein[0] + ein[1]; if (!(alle > 0) || ein.some(x => x < 0)) return null;
+    return ein.map(x => ({ teil: x / alle, betrag: Math.round(fixTotal(fixData) * x / alle * 100) / 100 }));
+  }
+  function zeigeAnteile() {
+    const n = neueAnteile() || [0, 1].map(i => ({ teil: fixData.share[i], betrag: [fixData.total.a, fixData.total.b][i] }));
+    $('anteile').innerHTML = `<div class="split-bar">${n.map((x, i) => `<i class="p${i + 1}" style="flex:${x.teil}"></i>`).join('')}</div><div class="zwei">` +
+      n.map((x, i) => `<div class="p${i + 1}"><small><i></i>${esc(fixData.names[i])} zahlt ${Math.round(x.teil * 100)}\u00a0%</small><b class="num">${money(x.betrag)}</b></div>`).join('') + '</div>';
+  }
+  function askEinkommen(neu) {
+    const n = neueAnteile(); if (!n) return setTitle('Einkommen fehlt');
+    const pct = x => Math.round(x * 100) + '\u00a0%', alt = [fixData.total.a, fixData.total.b];
+    ask({ from: 'kosten', title: 'Einkommen wirklich ändern?', yes: 'Ja, ändern', done: '✓\u00a0Einkommen geändert', cls: 'saved',
+      rows: neu.map(({ x, n: w }) => line(esc(x.name), change(x.edit, w))).join('') +
+        n.map((x, i) => line(`${esc(fixData.names[i])} zahlt <span class="nb">(${pct(x.teil)})</span>`, change(alt[i], x.betrag))).join(''),
+      note: 'Steht danach auch im Google Sheet.', call: ['apiSetFix', neu.map(({ x, n: w }) => ({ row: x.row, label: x.label, alt: x.edit, neu: w }))] });
+  }
+
+  // ───────── Budget und Fixkosten gehören zusammen ─────────
+  const PAAR = { food: /Lebensmittel/i, fun: /Freizeit/i };
+  function zeigeMit(o) {
+    $('mitZ').classList.toggle('hidden', !o); if (!o) return;
+    $('mitName').innerHTML = `${o.text}<small>${o.info}</small>`; $('mit').setAttribute('aria-checked', o.an);
+  }
+  $('mit').addEventListener('click', () => { if (!SET.busy) $('mit').setAttribute('aria-checked', $('mit').getAttribute('aria-checked') !== 'true'); });
+  const mitText = l => l.map(x => `<span class="nb">${esc(x.label)}</span> <span class="nb">${money(x.alt)} → ${money(x.neu)}</span>`).join('<br>');
+  /** Budget geändert → gleicher Posten bei den Fixkosten. Vorgewählt nur, wenn beide Beträge bisher gleich waren. */
+  function mitFix(diff) {
+    if (!fixData) return null;
+    const alle = [...(fixData.fix ? fixData.fix.rows : []), ...fixData.split].filter(x => x.row && x.f === 1);
+    const l = diff.map(d => ({ d, x: alle.find(x => PAAR[d.k].test(x.label)) })).filter(({ d, x }) => x && x.edit !== d.neu);
+    return l.length ? { text: 'Bei den Fixkosten auch ändern', an: l.every(({ d, x }) => x.edit === d.alt), info: mitText(l.map(({ d, x }) => ({ label: x.label, alt: x.edit, neu: d.neu }))),
+      wert: l.map(({ d, x }) => ({ row: x.row, label: x.label, alt: x.edit, neu: d.neu })) } : null;
+  }
+  /** Umgekehrt: Fixkosten geändert → Budget ab dem laufenden Monat. */
+  function mitBudget(neu) {
+    if (!S.data || !S.data.month || !monthOk()) return null;
+    const b = budgets()[0], l = Object.keys(PAAR).map(k => ({ k, p: neu.find(({ x, n }) => x.f === 1 && PAAR[k].test(x.label) && n > 0 && n !== b[k]) })).filter(y => y.p);
+    if (!l.length) return null;
+    const wert = { monat: S.data.nowKey, alt: { food: b.food, fun: b.fun }, neu: { food: b.food, fun: b.fun } }; l.forEach(({ k, p }) => { wert.neu[k] = p.n; });
+    return { text: 'Budget in der Übersicht auch ändern', an: l.every(({ k, p }) => p.x.edit === b[k]), info: mitText(l.map(({ k, p }) => ({ label: NAME[k], alt: b[k], neu: p.n }))), wert };
+  }
+  /** Plus auf Verlauf und Fixkosten: immer in den laufenden Monat, auch wenn in der Übersicht ein älterer offen war. */
+  async function neueAusgabe() {
+    if (!S.data) return;
+    if (S.key !== S.data.nowKey) { const jetzt = S.data.nowKey; await load(jetzt); if (S.key !== jetzt) return; }
+    openSheet(null);
+  }
 
   function barChart(rows, field, budgetField, color) {
     if (!rows.length) return '<div class="empty-state">Noch keine Daten</div>';

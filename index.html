@@ -441,7 +441,7 @@
   .hidden { display: none !important; }
   .notice { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px dashed var(--line); color: var(--muted); font-size: 14px; }
   .fab span { display: none; }
-  body.hist .month-nav, body.hist #gear { visibility: hidden; }
+  body.hist .month-nav { visibility: hidden; }
   body.hist .fab { display: none; }
 
   /* ───── Desktop: gleiche App, ab 960 px Breite anders angeordnet (Grenze auch in WIDE im Skript) ───── */
@@ -451,7 +451,6 @@
     .month-nav { order: -1; margin-left: -8px; }
     .month-nav h1 { font-size: 20px; min-width: 156px; }
     .tools { order: 1; }
-    body.hist #gear { display: none; }
     .top .sync { order: 2; }
     body.hist .month-nav { display: none; }
     body.hist .top { margin-left: -8px; }
@@ -528,6 +527,147 @@
     .fab:hover, .btn.primary:not(:disabled):hover { background: #fff; }
   }
   button:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
+  /* Einkommen über die Karte der Person anpassen */
+  button.person { width: 100%; min-width: 0; text-align: left; transition: transform .15s; }
+  button.person:active { transform: scale(.98); }
+  .person .stift { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12px; font-weight: 400; }
+  #kosten { --p1: #6bb8f5; --p2: #f0b35a; }
+  .anteile { margin-bottom: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface-2); }
+  .anteile .split-bar { margin: 0 0 12px; }
+  .anteile .split-bar i { transition: flex .25s; }
+  .anteile .zwei { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; }
+  .anteile small { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .anteile small i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 3px; background: var(--c); }
+  .anteile b { font-size: 19px; font-weight: 650; }
+  @media (hover: hover) { button.person:hover { border-color: var(--faint); } }
+  @media (prefers-reduced-motion: reduce) { .anteile .split-bar i, button.person { transition: none; } }
+  /* Budgets über den Karten anpassen */
+  .bud-kopf { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: 0 4px -4px; }
+  .bud-kopf h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .anp { flex: none; display: flex; align-items: center; gap: 6px; height: 40px; margin: -4px -10px -4px 0; padding: 0 10px; border-radius: 12px; font-size: 14px; color: var(--muted); }
+  .anp:active { background: var(--surface-2); }
+  @media (min-width: 960px) { .bud-kopf { margin-bottom: -12px; } .bud-kopf h2 { font-size: 17px; } }
+  @media (hover: hover) { .anp:hover { background: var(--surface-2); color: var(--text); } }
+  .list-head .anp { margin: -12px -10px -12px 2px; align-self: center; }
+  .list-head .sub { white-space: nowrap; } .list-head:has(.anp) { align-items: center; }
+  .card .of + .of.her { margin-top: -9px; }
+  #mitZ { height: auto; min-height: 58px; margin-top: 12px; padding: 10px 14px 10px 16px; }
+  #mitZ span { white-space: normal; min-width: 0; line-height: 1.3; } #mitZ .nb { white-space: nowrap; }
+  #mitZ small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+  /* ───── Planer ───── */
+  #view-wir, #wirSheet, #kalListe { --p1: #6bb8f5; --p2: #f0b35a; --pb: #4ade9b; --pu: #f472b6; --pl: #a78bfa; --px: #969ba5; }
+  .p1 { --c: var(--p1); } .p2 { --c: var(--p2); } .pb { --c: var(--pb); } .pu { --c: var(--pu); } .pl { --c: var(--pl); } .px { --c: var(--px); }
+  #view-wir .hero .big { font-size: 32px; line-height: 1.12; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .wer { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .wer::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
+  #wocheSeg { flex: none; }
+  #wocheSeg button { height: 40px; }
+  #woche { margin-top: 10px; }
+  .tag { display: flex; align-items: stretch; }
+  .tag + .tag { border-top: 1px solid var(--line); }
+  .tag > .d { flex: none; width: 58px; padding: 12px 0; display: flex; flex-direction: column; align-items: center; align-self: flex-start; border-radius: 12px; }
+  .tag .d small { font-size: 12px; line-height: 1.2; color: var(--muted); }
+  .tag .d b { min-width: 30px; height: 30px; padding: 0 4px; display: grid; place-items: center; border-radius: 10px; font-size: 17px; font-weight: 600; }
+  .tag .d small:only-child { padding-top: 6px; white-space: nowrap; } .tag.leer .d small:only-child { padding: 0; }
+  .tag.heute .d b { background: var(--text); color: var(--bg); }
+  .tag.heute .d small { color: var(--text); font-weight: 600; }
+  .tag.vorbei > * { opacity: .5; }
+  .tag .e { flex: 1; min-width: 0; padding: 8px 8px 8px 0; display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+  .tag.leer > .d { width: auto; min-width: 58px; height: 44px; padding: 0 2px; flex-direction: row; gap: 3px; justify-content: center; align-self: center; white-space: nowrap; }
+  .tag.leer .d b { min-width: 0; height: auto; padding: 0; font-size: 14px; color: var(--muted); }
+  .tag.leer.heute .d b { padding: 3px 6px; border-radius: 8px; color: var(--bg); }
+  .tag.leer .e { padding: 0 8px 0 0; }
+  .hinweis { font-size: 13px; color: var(--muted); padding: 4px 8px 2px; }
+  .ev { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border-radius: 12px; text-align: left; }
+  .ev > i { flex: none; align-self: stretch; width: 4px; border-radius: 3px; background: var(--c); }
+  .ev .t { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+  .ev .t small { display: block; font-size: 13px; color: var(--muted); }
+  .ev .t small span { white-space: nowrap; }
+  button.ev:active, .frei:active, .tag .d:active { background: var(--surface-2); }
+  .frei { width: 100%; min-height: 44px; padding: 0 8px; border-radius: 12px; text-align: left; font-size: 14px; color: var(--faint); }
+  .hak { flex: none; width: 44px; height: 44px; margin: -6px 0 -6px -8px; display: grid; place-items: center; border-radius: 12px; }
+  .ev .hak { margin: -6px -11px -6px -11px; }
+  .hak::before { content: ''; grid-area: 1/1; width: 22px; height: 22px; border-radius: 8px; border: 2px solid var(--faint); }
+  .hak svg { grid-area: 1/1; width: 14px; height: 14px; color: var(--bg); visibility: hidden; }
+  .hak[aria-checked="true"]::before { background: var(--food); border-color: var(--food); }
+  .hak[aria-checked="true"] svg { visibility: visible; }
+  #artChips { --c: var(--text); --soft: var(--surface-2); padding: 0 0 10px; }
+  #artChips .chip { padding: 0 min(11px, 2.8vw); }
+  #artChips .chip.on { background: var(--text); color: var(--bg); }
+  .mk { display: flex; align-items: center; padding: 6px 14px 6px 12px; }
+  .mk + .mk { border-top: 1px solid var(--line); }
+  .mk .t { flex: 1; min-width: 0; min-height: 44px; padding: 4px 0; text-align: left; line-height: 1.3; overflow-wrap: anywhere; }
+  .mk .t small { display: block; font-size: 13px; color: var(--muted); }
+  .mk .art { flex: none; margin-left: 10px; font-size: 13px; color: var(--muted); }
+  .mk.fertig .t { color: var(--faint); text-decoration: line-through; }
+  #wirSub .carry { margin-left: 0; }
+  .kk { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+  .kk + .kk { margin-top: 8px; }
+  .kk-z { display: flex; align-items: center; gap: 10px; padding-right: 14px; }
+  .kk-n { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 10px; padding: 8px 0 8px 14px; text-align: left; border-radius: 16px; }
+  .kk-n > i { flex: none; width: 10px; height: 10px; border-radius: 4px; background: var(--c); }
+  .kk-n > span { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+  .kk-n small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+  .kk-n svg { flex: none; color: var(--muted); transition: transform .18s; }
+  .kk-n[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .kk.aus .kk-n > span { color: var(--muted); } .kk.aus .kk-n > i { opacity: .4; }
+  .kk-m { padding: 2px 14px 14px; }
+  .kk-m .chips { --c: var(--text); --soft: var(--surface-2); flex-wrap: wrap; padding: 0; }
+  .kk-m .chip { height: 40px; border-radius: 14px; } .kk-m .chip.on { background: var(--text); color: var(--bg); }
+  .kk-f { display: flex; margin: 8px -8px 0; }
+  .kk-f button { flex: 1; max-width: 48px; height: 44px; display: grid; place-items: center; }
+  .kk-f button::before { content: ''; width: 24px; height: 24px; border-radius: 9px; background: var(--c); }
+  .kk-f button[aria-checked="true"]::before { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
+  .kk-s { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin-top: 4px; font-size: 15px; }
+  @media (prefers-reduced-motion: reduce) { .kk-n svg { transition: none; } }
+  #wirSheet { --c: var(--text); --soft: var(--surface-2); }
+  #wirSheet .seg { margin-bottom: 14px; }
+  #wirSheet .felder { margin-top: 10px; }
+  #wirSheet .budget-in { height: 54px; }
+  #wirSheet .budget-in.zeit { padding-right: 10px; }
+  #wirSheet .budget-in input { width: auto; font-size: 16px; font-weight: 600; color-scheme: dark; }
+  #wirSheet .budget-in input[type=time] { width: 84px; }
+  #wirSheet .budget-in em { color: var(--muted); font-style: normal; }
+  #wirSheet .chip { height: 40px; border-radius: 14px; display: inline-flex; align-items: center; gap: 7px; }
+  #wirSheet .chip i { width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
+  #wirSheet .chip.on { background: var(--text); color: var(--bg); }
+  #wirWer, #wirArt { flex-wrap: wrap; }
+  #wirDatZ .budget-in + .budget-in { margin-top: 10px; }
+  #wirSheet .text-in + .text-in { margin-top: 10px; }
+  .schalter { flex: none; width: 48px; height: 28px; border-radius: 14px; background: var(--surface-2); padding: 3px; }
+  .schalter::before { content: ''; display: block; width: 22px; height: 22px; border-radius: 11px; background: var(--muted); transition: transform .18s; }
+  .schalter[aria-checked="true"] { background: var(--food); }
+  .schalter[aria-checked="true"]::before { transform: translateX(20px); background: var(--bg); }
+  #pushSeite .budget-in { height: auto; min-height: 58px; padding: 8px 14px 8px 16px; }
+  #pushSeite .budget-in span { white-space: normal; min-width: 0; line-height: 1.25; }
+  #pushSeite .budget-in small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+  #pushSeite .alle { margin-bottom: 4px; background: var(--surface-2); }
+  #pushSeite .alle > span { font-weight: 650; }
+  #pushSeite .alle .schalter:not([aria-checked="true"]) { background: var(--bg); }
+  #pushSeite input { width: 100px; flex: none; font-size: 16px; font-weight: 600; color-scheme: dark; }
+  #pushTest { width: 100%; margin-top: 10px; }
+  .btn.neben { background: var(--surface-2); }
+  .weg { display: none !important; }
+  body.hist .fab { display: grid; visibility: visible; }
+  .tabbar .seg #gear { flex: 0 0 42px; display: grid; place-items: center; }
+  @media (max-width: 959px) {
+    .tabbar .seg button[data-view] { flex: 1 1 0; min-width: 0; height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font-size: min(11.5px, 3vw); line-height: 1.2; }
+    .tabbar .seg #gear { height: 48px; }
+  }
+  @media (max-width: 374px) { .tabbar { padding-left: 10px; padding-right: 10px; } .tabbar-in { gap: 6px; } }
+  @media (min-width: 960px) {
+    body.hist .fab { display: flex; }
+    .tabbar .seg { width: auto; }
+    .tabbar .seg button[data-view] { padding: 0 18px; }
+    .tabbar .seg [data-view] svg { display: none; }
+    #view-wir .hero { padding-top: 14px; }
+    #view-wir .hero .big { font-size: 40px; }
+    .wir-cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+    .wir-cols .list-head { margin-top: 6px; height: 40px; align-items: center; }
+    #artChips { overflow: visible; flex-wrap: wrap; }
+  }
+  @media (hover: hover) { button.ev:hover, .frei:hover, button.d:hover { background: var(--surface-2); } #artChips .chip.on:hover, #wirSheet .chip.on:hover { color: var(--bg); } }
+  @media (prefers-reduced-motion: reduce) { .schalter::before { transition: none; } }
 
   /* Installierte App: Platz für Uhrzeit und Kamera am oberen Rand */
   .app { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
@@ -573,9 +713,6 @@
       <div class="month-menu" id="monthMenu" role="listbox" aria-label="Monat auswählen"></div>
     </div>
     <div class="tools">
-    <button class="icon-btn" id="gear" aria-label="Einstellungen" title="Einstellungen">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.17-2.8H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.08-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
     <button class="icon-btn" id="refresh" aria-label="Aktualisieren" title="Aktualisieren">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
     </button>
@@ -595,6 +732,7 @@
       <div class="sub" id="heroSub"></div>
     </div>
     <div class="cards">
+      <div class="bud-kopf"><h2>Budgets</h2><button type="button" class="anp" id="budBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3"/></svg>Anpassen</button></div>
       <button class="card food" data-side="food" id="card-food"></button>
       <button class="card fun" data-side="fun" id="card-fun"></button>
     </div>
@@ -634,14 +772,34 @@
     <div class="fx-top" id="fixHead"></div>
     <div class="fx-cols"><div id="fixLeft"></div><div id="fixSlot"></div></div>
   </section>
+  <!-- Planer: Woche aus dem Google Kalender und gemeinsame Merkliste -->
+  <section id="view-wir" class="hidden">
+    <div class="hero"><div class="label" id="wirLabel">Als Nächstes</div><div class="big" id="wirBig">Lädt …</div><div class="sub" id="wirSub"></div></div>
+    <div class="wir-cols">
+      <div>
+        <div class="list-head"><h2 id="wocheTitel">Woche</h2><span class="sub" id="wocheNr"></span><button type="button" class="anp" id="kalBtn" aria-label="Kalender anpassen"></button></div>
+        <div class="seg" id="wocheSeg"><button type="button" class="on" data-w="0">Diese Woche</button><button type="button" data-w="1">Nächste Woche</button></div>
+        <div class="list" id="woche"></div>
+      </div>
+      <div>
+        <div class="list-head"><h2>Merkliste</h2><span id="merkZahl"></span></div>
+        <div class="chips" id="artChips"></div>
+        <div class="list" id="merk"></div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <div class="tabbar">
   <div class="tabbar-in">
     <div class="seg" id="viewSeg">
-      <button class="on" data-view="month">Übersicht</button>
-      <button data-view="history">Verlauf</button>
-      <button data-view="fix">Fixkosten</button>
+      <button class="on" data-view="month"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-5h4v5"/></svg><span>Übersicht</span></button>
+      <button data-view="history"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/></svg><span>Verlauf</span></button>
+      <button data-view="fix"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Fixkosten</span></button>
+      <button data-view="wir"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4M8 15h3"/></svg><span>Planer</span></button>
+      <button type="button" id="gear" aria-label="Einstellungen" title="Einstellungen">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.17-2.8H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.08-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
     <button class="fab" id="fab" aria-label="Ausgabe hinzufügen">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -679,6 +837,38 @@
   </div>
 </form>
 
+<form class="sheet" id="wirSheet" autocomplete="off" aria-label="Eintrag im Planer">
+  <div class="grab"></div>
+  <h3 id="wirTitel" aria-live="polite">Neuer Eintrag</h3>
+  <button type="button" class="icon-btn sheet-x" id="wirZu" aria-label="Schließen">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <div class="seg" id="wirTyp"><button type="button" data-t="termin">Termin</button><button type="button" data-t="merk">Merkliste</button></div>
+  <input id="wirText" class="text-in" maxlength="120" enterkeyhint="done" aria-label="Text">
+  <div id="wirTermin">
+    <div class="chips" id="wirWer" role="group" aria-label="Für wen"></div>
+    <div class="felder">
+      <label class="budget-in"><span id="wirVonName">Am</span><input type="date" id="wirVon"></label>
+      <div class="budget-in"><span id="wirGanzName">Ganztägig</span><button type="button" class="schalter" id="wirGanz" role="switch" aria-labelledby="wirGanzName"></button></div>
+      <label class="budget-in" id="wirBisZ"><span>Bis einschließlich</span><input type="date" id="wirBis"></label>
+      <div class="budget-in zeit" id="wirZeitZ"><span>Uhrzeit</span><input type="time" id="wirZeit" aria-label="Beginn"><em>bis</em><input type="time" id="wirEnde" aria-label="Ende"></div>
+    </div>
+    <p class="set-note" id="wirNote"></p>
+  </div>
+  <div id="wirMerk">
+    <div class="chips" id="wirArt" role="group" aria-label="Art"></div>
+    <input id="wirNotiz" class="text-in" style="margin-top:10px" placeholder="Notiz oder Link (freiwillig)" maxlength="300" enterkeyhint="done" aria-label="Notiz">
+    <div class="felder" id="wirDatZ"><label class="budget-in"><span>Fällig am (freiwillig)</span><input type="date" id="wirDat"></label><label class="budget-in" id="wirUhrZ"><span>Uhrzeit (freiwillig)</span><input type="time" id="wirUhr"></label></div>
+  </div>
+  <div class="actions" id="wirKnoepfe">
+    <button type="button" class="btn danger" id="wirDel" aria-label="Löschen">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+    </button>
+    <button type="button" class="btn neben" id="wirPlan">Termin planen</button>
+    <button type="submit" class="btn primary">Speichern</button>
+  </div>
+</form>
+
 <form class="sheet" id="setSheet" autocomplete="off" aria-label="Einstellungen">
   <div class="grab"></div>
   <button type="button" class="icon-btn set-back" id="setBack" aria-label="Zurück">
@@ -689,6 +879,17 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
   <div data-p="menu" id="setMenu"></div>
+  <div data-p="push" id="pushSeite">
+    <div class="budget-in alle"><span id="pushAlleName">Alle Benachrichtigungen<small id="pushZahl"></small></span><button type="button" class="schalter" id="pushAlle" role="switch" aria-labelledby="pushAlleName"></button></div>
+    <div class="kosten" id="pushRest">
+      <div id="pushListe"></div>
+      <h4>Zeit und Test</h4>
+      <label class="budget-in"><span>Tägliche Uhrzeit<small>Für Überblick, Vortag und Erinnerungen ohne Uhrzeit</small></span><input type="time" id="pushUhr"></label>
+      <button type="button" class="btn neben" id="pushTest">Testnachricht senden</button>
+      <p class="set-note">Gilt nur für dieses Gerät.</p>
+    </div>
+  </div>
+  <div data-p="kal"><div class="kosten" id="kalListe"></div><p class="set-note">Gilt für euch beide. Neue Google Kalender erscheinen hier von selbst.</p></div>
   <div data-p="ober" id="oberListe" role="radiogroup" aria-label="Nutzeroberfläche"></div>
   <div data-p="ausgleich">
     <div class="amount-wrap" id="ausWrap"><input id="ausAmount" class="num" inputmode="decimal" placeholder="0,00" enterkeyhint="next" aria-label="Betrag"><span>€</span></div>
@@ -703,7 +904,7 @@
   </div>
   <div data-p="kosten"><div class="kosten" id="kosten"></div><p class="set-note" id="kostenNote"></p></div>
   <div data-p="offen"><div id="offenListe"></div><p class="set-note">Haken antippen, sobald das Geld auf dem Gemeinschaftskonto ist.</p></div>
-  <div data-p="frage"><div class="sum" id="setSum"></div><p class="set-note" id="setNote"></p></div>
+  <div data-p="frage"><div class="sum" id="setSum"></div><div class="budget-in hidden" id="mitZ"><span id="mitName"></span><button type="button" class="schalter" id="mit" role="switch" aria-labelledby="mitName"></button></div><p class="set-note" id="setNote"></p></div>
   <div class="actions" id="setActions">
     <button type="button" class="btn danger hidden" id="ausDel" aria-label="Ausgleich zurücknehmen">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
