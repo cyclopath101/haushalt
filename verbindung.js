@@ -42,11 +42,23 @@
         d = await sende(body);
       }
     } catch (e) {
-      if (e.zugang && lies(K) === schluessel) { schreib(K, null); schreib(STAND, null); schreib('haushalt.oberflaeche', null); zeigeVerbinden(e.message); }
+      if (e.zugang && lies(K) === schluessel) { schreib(K, null); schreib(STAND, null); schreib('haushalt.oberflaeche', null); if (window.caches) caches.delete('zugang'); zeigeVerbinden(e.message); }
       throw e;
     }
     if (d && d.nowKey && d.key === d.nowKey) schreib(STAND, JSON.stringify(d));
     return d;
+  };
+  /** Benachrichtigungen auf diesem Gerät einschalten. Muss direkt aus einem Tippen kommen, sonst fragt das iPhone nicht. */
+  window.haushaltPush = async function (pushKey) {
+    if (!('PushManager' in window) || !('Notification' in window)) throw new Error('Auf dem iPhone geht das nur in der installierten App, ab iOS\u00a016.4.');
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Benachrichtigungen sind für diese App in den Geräteeinstellungen ausgeschaltet.');
+    const reg = await navigator.serviceWorker.ready;
+    const roh = Uint8Array.from(atob(pushKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const alt = await reg.pushManager.getSubscription(); if (alt) await alt.unsubscribe();
+    const abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: roh });
+    // Der Hintergrunddienst kommt nicht an den normalen Speicher, deshalb liegt der Zugang für ihn hier
+    await (await caches.open('zugang')).put('zugang', new Response(JSON.stringify({ api: API, schluessel: lies(K) })));
+    await window.haushaltCall('apiPushAnmelden', abo.endpoint);
   };
   // Letzter bekannter Stand: erscheint beim Öffnen sofort, danach kommen die aktuellen Zahlen
   window.haushaltStand = () => {

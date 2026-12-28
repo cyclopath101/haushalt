@@ -1108,9 +1108,17 @@
       bud = `${nb(NAME.food + ' ' + money(m.food.budget))} · ${nb(NAME.fun + ' ' + money(m.fun.budget))}`;
     } else aus = bud = now ? 'Erst nach dem ersten Eintrag im Monat möglich' : 'Nur im laufenden Monat möglich';
     $('setMenu').innerHTML = row('ausgleich', 'Übertrag ausgleichen', aus, ok && (m.carry < 0 || !!m.ausgleich)) + row('budget', 'Budgets anpassen', bud, ok) +
-      (DESIGNS.length ? row('ober', 'Nutzeroberfläche', esc(design ? design.name : 'Dunkel'), true) : '');
+      (DESIGNS.length ? row('ober', 'Nutzeroberfläche', esc(design ? design.name : 'Dunkel'), true) : '') +
+      (window.haushaltPush && S.data.pushKey ? row('push', 'Testnachricht', 'Kommt nach etwa 10\u00a0Sekunden, auch bei geschlossener App', true) : '');
     SET.busy = SET.direkt = SET.rest = false; setPage('menu');
     $('scrim').classList.add('open'); $('setSheet').classList.add('open');
+  }
+  async function pushTest() {
+    closeSet(); setSync('busy');
+    try {
+      await window.haushaltPush(S.data.pushKey); toast('Kommt gleich. Du kannst die App jetzt schließen.');
+      await call('apiPushTest'); setSync('ok');
+    } catch (e) { setSync('err'); toast(errMsg(e), true); }
   }
   function openOber() {
     const probe = 'radial-gradient(circle, #15161a 27%, transparent 28% 55%, #15161a 56%), conic-gradient(#cf2f3a 25%, #84c8f3 0 50%, #f3cf3f 0 75%, #4ade9b 0)';
@@ -1230,7 +1238,7 @@
   $('setClose').addEventListener('click', closeSet);
   $('scrim').addEventListener('click', closeSet);
   $('setBack').addEventListener('click', () => { if (SET.busy) return; if (SET.page === 'frage') setPage(SET.ask.from); else openSet(); });
-  $('setMenu').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (b && !b.disabled) b.dataset.go === 'ober' ? openOber() : goSet(b.dataset.go); });
+  $('setMenu').addEventListener('click', ev => { const b = ev.target.closest('[data-go]'); if (b && !b.disabled) b.dataset.go === 'ober' ? openOber() : b.dataset.go === 'push' ? pushTest() : goSet(b.dataset.go); });
   $('oberListe').addEventListener('click', ev => {
     const b = ev.target.closest('[data-i]'); if (!b) return;
     waehleDesign(DESIGNS[b.dataset.i - 1] || null); openOber(); $('oberListe').children[b.dataset.i].focus();
