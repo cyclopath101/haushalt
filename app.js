@@ -1334,17 +1334,21 @@
     const n = W.d.liste.filter(ueberfaellig).length, faellig = n ? `<button type="button" class="carry minus nb" data-faellig>${n}\u00a0überfällig</button>` : '';
     const h = W.d.heute, t = W.d.termine.filter(x => x.bis > h || (x.bis === h && (!x.zeit || (x.ende < x.zeit ? '24' : x.ende) > W.d.jetzt)))
       .sort((a, b) => ((a.von < h ? h : a.von) + (a.zeit || '')).localeCompare((b.von < h ? h : b.von) + (b.zeit || '')))[0];
-    $('wirBig').textContent = t ? t.text : 'Nichts geplant';
+    $('wirBig').textContent = t ? t.text : 'Nichts geplant'; $('wirBig').classList.toggle('lang', !!t && t.text.length > 28);
     if (!t) return $('wirSub').innerHTML = faellig;
     const wann = t.von <= h ? 'Heute' : t.von === plusTage(h, 1) ? 'Morgen' : tagText(t.von, { weekday: 'long', day: 'numeric', month: 'long' });
     $('wirSub').innerHTML = `<span>${esc(wann)}${t.zeit ? `, ${t.zeit}\u00a0Uhr` : ''}</span>${werHtml(t)}${faellig}`;
   }
 
+  /** Zeitraum und Auswahl darunter. an: 'tag' = heute, 0 oder 1 = Woche, sonst nichts (ein anderer Tag) */
+  function wocheKopf(mo, an) {
+    $('wocheTitel').textContent = `${kurz(mo)} bis ${kurz(plusTage(mo, 6))}`; $('wocheNr').textContent = 'KW\u00a0' + kalenderwoche(mo);
+    $('wocheSeg').querySelectorAll('button').forEach(b => { const on = b.dataset.w === String(an); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  }
   function renderWoche() {
     if (W.tag) return renderTag();
-    const h = W.d.heute, mo = plusTage(h, -wochentag(h) + 7 * W.woche), so = plusTage(mo, 6);
-    $('wocheTitel').textContent = `${kurz(mo)} bis ${kurz(so)}`; $('wocheNr').textContent = 'KW\u00a0' + kalenderwoche(mo);
-    $('wocheSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.w === W.woche));
+    const h = W.d.heute, mo = plusTage(h, -wochentag(h) + 7 * W.woche);
+    wocheKopf(mo, W.woche);
     const faelligAm = k => W.d.liste.filter(m => m.datum === k && !m.fertig), hinAm = k => W.d.hinweise.filter(x => x.tag === k);
     // Freie Tage hintereinander und Tage mit demselben mehrtägigen Termin werden eine Zeile, Vergangenes und Kommendes getrennt
     const inhalt = k => k === h || faelligAm(k).length || hinAm(k).length || amTag(k).some(t => t.bis === t.von) ? k : (k < h) + amTag(k).map(t => t.id).join();
@@ -1404,13 +1408,14 @@
     const k = W.tag, h = W.d.heute, l = tagZeiten(k), n = k === h ? minu(W.d.jetzt) : 0, f = gemeinsamFrei(l).filter(x => x[1] > n), st = stoss(l);
     const am = f.find(x => x[1] === 1440) || f.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
     $('wirLabel').textContent = k === h ? 'Heute' : k === plusTage(h, 1) ? 'Morgen' : k === plusTage(h, -1) ? 'Gestern' : tagText(k, { month: 'long', year: 'numeric' });
+    $('wirBig').classList.remove('lang');
     $('wirBig').textContent = tagText(k, { weekday: 'long' }) + ', ' + kurz(k).replace(' ', '');
     $('wirSub').innerHTML = st ? `<span class="stoss">${esc(st[0])} doppelt verplant ab ${uhr(st[1])}\u00a0Uhr</span>` : k < h ? '' : `<span>${!l.length ? 'Den ganzen Tag gemeinsam frei' : !am ? 'Keine gemeinsame freie Zeit' : am[1] === 1440 ? (am[0] <= n ? 'Jetzt gemeinsam frei' : `Gemeinsam frei ab ${uhr(am[0])}\u00a0Uhr`) : `Gemeinsam frei ${uhr(am[0])} bis ${uhr(am[1])}\u00a0Uhr`}</span>`;
   }
 
   function renderTag() {
     const k = W.tag, h = W.d.heute, mo = plusTage(k, -wochentag(k)), l = tagZeiten(k), jetzt = k === h ? minu(W.d.jetzt) : k < h ? 1440 : -1;
-    $('wocheNr').textContent = 'KW\u00a0' + kalenderwoche(k);
+    wocheKopf(mo, k === h ? 'tag' : '');
     $('tagLeiste').innerHTML = Array.from({ length: 7 }, (_, i) => plusTage(mo, i)).map(x => {
       const da = amTag(x), f = [...new Set(W.d.kalender.filter(c => da.some(t => t.kal === c.id)).map(c => c.farbe))].slice(0, 4);
       return `<button type="button" data-tag="${x}" class="${x === h ? 'heute' : ''}" aria-pressed="${x === k}" aria-label="${tagText(x, { weekday: 'long', day: 'numeric', month: 'long' })}"><small>${tagText(x, { weekday: 'short' })}</small><b class="num">${tagD(x).getUTCDate()}</b><span class="pkt">${f.map(c => `<i class="${c}"></i>`).join('')}</span></button>`;
@@ -1450,7 +1455,7 @@
     let zus = seg.filter(s => s.fr).map(s => {
       const stil = `top:${s.y + 2}px;height:${s.h - 4}px`; if (s.b <= jetzt) return `<div class="bd vorbei" style="${stil}">Beide frei</div>`;
       const los = Math.max(s.a, Math.ceil(jetzt / 15) * 15), a = s.a === 480 && s.b < 1440 && los === 480 ? Math.max(480, s.b - 60) : los;
-      return knopf('bd', `<span>${s.b - s.a > 900 || !l.length ? 'Den ganzen Tag frei' : 'Beide frei'}</span><small>${s.b === 1440 ? '' : s.a === 480 ? 'bis ' + uhr(s.b) + '\u00a0Uhr' : spanne(s.b - los)}</small>`, Math.min(a, 1410), Math.min(a + 60, s.b, 1439), 'Beide', stil);
+      return knopf('bd', `<span>${l.length ? 'Beide frei' : 'Den ganzen Tag frei'}</span><small>${s.b === 1440 ? '' : s.a === 480 ? 'bis ' + uhr(s.b) + '\u00a0Uhr' : spanne(s.b - los)}</small>`, Math.min(a, 1410), Math.min(a + 60, s.b, 1439), 'Beide', stil);
     }).join('');
     // Hat nur einer etwas, ist beim anderen Platz zum Eintragen
     [0, 1].forEach(p => {
@@ -1458,16 +1463,15 @@
       seg.forEach(s => { if (s.fr || !l.some(x => trifft(x, s)) || l.some(x => (x.s === p || x.s === 2) && trifft(x, s))) return zu(); if (r) { r.h += s.h; r.b = s.b; } else r = { ...s }; }); zu();
     });
     const da = seg.find(s => s.a <= jetzt && s.b > jetzt);
-    if (k === h && da) zus += `<div class="jetzt" style="top:${da.fr ? da.y : da.y + da.h * (jetzt - da.a) / (da.b - da.a)}px"></div>`;
+    if (k === h && da) zus += `<div class="jetzt" style="top:${da.fr ? da.y + 7 : da.y + da.h * (jetzt - da.a) / (da.b - da.a)}px"></div>`;
     feld.insertAdjacentHTML('beforeend', zus); feld.style.height = tg.style.height = y + 'px';
     tg.insertAdjacentHTML('afterbegin', [...pos].filter(([m]) => l.length && m < 1440 && !(m === 480 && frei[0] && frei[0][0] === 480)).map(([m, o]) => `<span class="tg-z" style="top:${o}px">${uhr(m)}</span>`).join(''));
   }
   /** Neuer Termin mit Zeit und Person aus der angetippten Lücke */
   function neuInLuecke(x) {
     openWir('termin', null, x.neu); const k = eintragbar().find(y => y.wer === x.wer); if (k) W.wer = k.id;
-    $('wirZeit').value = x.zeit; $('wirEnde').value = x.ende; $('wirGanz').setAttribute('aria-checked', 'false'); renderWirSheet();
+    $('wirZeit').value = x.zeit; $('wirEnde').value = x.ende; $('wirGanz').setAttribute('aria-checked', 'false'); W.dauer = dauer(x.zeit, x.ende); renderWirSheet();
   }
-  $('woZurueck').addEventListener('click', () => zeigeTag(''));
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && S.view === 'wir' && W.tag && !wirOffen() && !isSetOpen()) zeigeTag(''); }, true); // vor den Fenstern, sonst schließt ein Druck beides
   let wisch = null;
   $('woche').addEventListener('touchstart', ev => { const t = ev.touches[0]; wisch = W.tag && ev.touches.length === 1 && t.clientX > 30 ? [t.clientX, t.clientY] : null; }, { passive: true });
@@ -1486,7 +1490,7 @@
     $('wirText').value = e ? e.text : ''; $('wirText').classList.remove('missing');
     W.wer = e && e.kal || (eintragbar().find(k => k.wer === 'Beide') || eintragbar()[0] || { id: '' }).id; W.merkArt = e && e.art || W.art || 'Idee';
     $('wirVon').value = e && e.von || start; $('wirBis').value = e && e.bis || ''; $('wirZeit').value = e && e.zeit || ''; $('wirEnde').value = e && e.ende || '';
-    $('wirGanz').setAttribute('aria-checked', !(e && e.zeit));
+    $('wirGanz').setAttribute('aria-checked', !!e && !e.zeit); W.dauer = e && e.zeit ? (e.ende ? dauer(e.zeit, e.ende) : 0) : 60;
     $('wirNotiz').value = e && e.notiz || ''; $('wirDat').value = e && e.datum || ''; $('wirUhr').value = e && e.uhr || '';
     wirLoeschen(false); renderWirSheet();
     $('scrim').classList.add('open'); $('wirSheet').classList.add('open');
@@ -1503,9 +1507,21 @@
     $('wirVonName').textContent = ganz ? 'Von' : 'Am';
     $('wirBisZ').classList.toggle('weg', !ganz); $('wirZeitZ').classList.toggle('weg', ganz); $('wirDatZ').classList.toggle('weg', W.merkArt !== 'Erinnerung'); $('wirUhrZ').classList.toggle('weg', !$('wirDat').value);
     $('wirNote').textContent = serie ? 'Dieser Termin wiederholt sich. Ändern könnt ihr ihn im Google Kalender.' : mehr ? 'Dieser Termin geht mit Uhrzeit über mehrere Tage. Ändern könnt ihr ihn im Google Kalender.' : fremd ? 'Dieser Kalender wird hier nur angezeigt.' : eintragbar().length ? 'Steht nach dem Speichern in eurem Google Kalender.' : 'Erst bei „Kalender im Planer“ einen Kalender zum Eintragen freigeben.';
+    renderStoss();
     $('wirDel').classList.toggle('weg', neu); $('wirPlan').classList.toggle('weg', t || neu);
     $('wirKnoepfe').classList.toggle('weg', fest);
     $('wirSheet').querySelectorAll('#wirText, #wirTermin input, #wirTermin button').forEach(x => x.disabled = fest);
+  }
+  /** Sagt vor dem Speichern, wenn jemand zu dieser Zeit schon etwas hat. Verhindert nichts. */
+  function renderStoss() {
+    const k = $('wirVon').value, z = $('wirZeit').value, b = $('wirEnde').value, wer = kal(W.wer).wer;
+    if (W.typ !== 'termin' || $('wirGanz').getAttribute('aria-checked') === 'true' || !k || !z || !wer) return $('wirStoss').innerHTML = '';
+    if (!tagGibtEs(k)) return $('wirStoss').innerHTML = k > W.d.heute ? '<small>Ob sich etwas überschneidet, sieht die App nur für diese und nächste Woche.</small>' : '';
+    const neu = { a: minu(z), b: minu(z) + (b && dauer(z, b) || 60) }, id = W.edit && W.edit.id;
+    const l = tagZeiten(k).filter(x => { const w = kal(x.t.kal).wer; return x.t.id !== id && trifft(x, neu) && w && (w === wer || w === 'Beide' || wer === 'Beide'); });
+    $('wirStoss').innerHTML = l.slice(0, 2).map(({ t }) => { const c = kal(t.kal);
+      return `<div class="${c.farbe}"><i></i><span>${c.wer === 'Beide' ? 'Ihr habt' : esc(c.wer) + ' hat'} da schon: <b>${esc(t.text)}</b>${t.mehr ? '' : `, <span class="nb">${t.zeit}${t.ende ? ' bis ' + t.ende : ''}\u00a0Uhr</span>`}</span></div>`; }).join('')
+      + (l.length > 2 ? `<small>und noch ${l.length - 2}</small>` : '');
   }
   function closeWir() { $('scrim').classList.remove('open'); $('wirSheet').classList.remove('open'); if (document.activeElement) document.activeElement.blur(); }
   function wirLoeschen(frage) {
@@ -1524,12 +1540,12 @@
     if (!text) { $('wirText').classList.add('missing'); return $('wirText').focus(); }
     if (W.typ === 'merk') return wirSende('apiPlanerMerk', { id, stand, text, art: W.merkArt, notiz: $('wirNotiz').value.trim(), datum: W.merkArt === 'Erinnerung' ? $('wirDat').value : '', uhr: W.merkArt === 'Erinnerung' && $('wirDat').value ? $('wirUhr').value : '', fertig: !!(W.edit && W.edit.fertig) }, 'Gespeichert', 'saved');
     const ganz = $('wirGanz').getAttribute('aria-checked') === 'true', von = $('wirVon').value, bis = ganz && $('wirBis').value || von, zeit = ganz ? '' : $('wirZeit').value, ende = ganz ? '' : $('wirEnde').value;
-    const fehler = !W.wer ? 'Es ist kein Kalender zum Eintragen freigegeben.' : !von ? 'Bitte ein Datum wählen.' : !ganz && !zeit ? 'Bitte eine Uhrzeit wählen.' : bis < von || (ende && (dauer(zeit, ende) === 0 || dauer(zeit, ende) > 720)) ? 'Das Ende liegt vor dem Beginn.' : '';
+    const fehler = !W.wer ? 'Es ist kein Kalender zum Eintragen freigegeben.' : !von ? 'Bitte ein Datum wählen.' : !ganz && !zeit ? 'Bitte eine Uhrzeit wählen oder „Ganztägig“ einschalten.' : bis < von || (ende && (dauer(zeit, ende) === 0 || dauer(zeit, ende) > 720)) ? 'Das Ende liegt vor dem Beginn.' : '';
     if (fehler) return toast(fehler, true);
     wirSende('apiPlanerTermin', { id, stand, text, kal: W.wer, von, bis, zeit, ende, ausListe: W.edit && W.edit.ausListe || null }, 'Im Kalender gespeichert', 'saved');
   }
 
-  $('wocheSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && W.d) { W.woche = +b.dataset.w; renderWoche(); } });
+  $('wocheSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b || !W.d) return; if (b.dataset.w === 'tag') return zeigeTag(W.d.heute); W.woche = +b.dataset.w; zeigeTag(''); });
   $('artChips').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { W.art = b.dataset.a; renderMerk(); } });
   $('view-wir').addEventListener('click', ev => {
     if (ev.target.closest('[data-faellig]')) { W.art = ''; renderMerk(); return $('merk').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
@@ -1547,6 +1563,10 @@
   $('wirArt').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { W.merkArt = b.dataset.a; renderWirSheet(); } });
   $('wirGanz').addEventListener('click', () => { $('wirGanz').setAttribute('aria-checked', $('wirGanz').getAttribute('aria-checked') !== 'true'); renderWirSheet(); });
   $('wirDat').addEventListener('input', renderWirSheet);
+  // Das Ende folgt dem Beginn und behält die Länge; wer es leert, bekommt es nicht zurück
+  $('wirZeit').addEventListener('input', () => { const a = $('wirZeit').value; if (a && W.dauer) $('wirEnde').value = uhr((minu(a) + W.dauer) % 1440); renderStoss(); });
+  $('wirEnde').addEventListener('input', () => { const a = $('wirZeit').value, b = $('wirEnde').value; W.dauer = a && b ? dauer(a, b) : 0; renderStoss(); });
+  $('wirVon').addEventListener('input', renderStoss);
   $('wirText').addEventListener('input', () => $('wirText').classList.remove('missing'));
   $('wirPlan').addEventListener('click', () => openWir('termin', { text: $('wirText').value, ausListe: { id: W.edit.id, stand: W.edit.stand }, kal: W.merkArt === 'Urlaub' ? (eintragbar().find(k => /Urlaub/i.test(k.name)) || {}).id : '', von: $('wirDat').value }));
   $('wirDel').addEventListener('click', () => {

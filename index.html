@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15161a">
-<title>Haushalt</title>
+<title>Zuhause</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uXHDSgCTWo9IJPsvdFU8S4EAeTdzep9hVH20Q0h0AqI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.google.com https://*.gstatic.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Haushalt">
+<meta name="apple-mobile-web-app-title" content="Zuhause">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="haus-192.png">
+<link rel="apple-touch-icon" href="haus-180.png">
 <style>
   :root {
     --bg: #15161a;
@@ -561,7 +561,7 @@
   .wer { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); white-space: nowrap; }
   .wer::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
   #wocheSeg { flex: none; }
-  #wocheSeg button { height: 40px; }
+  #wocheSeg button { height: 40px; flex: 1 1 auto; padding: 0 4px; white-space: nowrap; }
   #woche { margin-top: 10px; }
   .tag { display: flex; align-items: stretch; }
   .tag + .tag { border-top: 1px solid var(--line); }
@@ -668,12 +668,16 @@
   }
   @media (hover: hover) { button.ev:hover, .frei:hover, button.d:hover { background: var(--surface-2); } #artChips .chip.on:hover, #wirSheet .chip.on:hover { color: var(--bg); } }
   @media (prefers-reduced-motion: reduce) { .schalter::before { transition: none; } }
+  #view-wir .hero .big.lang { font-size: 24px; line-height: 1.2; }
+  @media (min-width: 960px) { #view-wir .hero .big.lang { font-size: 30px; } }
+  #wirStoss > div { display: flex; gap: 10px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--offen-soft); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+  #wirStoss i { flex: none; width: 4px; border-radius: 3px; background: var(--c); }
+  #wirStoss small { display: block; margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
   /* ───── Planer: Tagesansicht ───── */
   .evtag { align-self: flex-start; min-height: 36px; margin: 0 0 4px 14px; padding: 0 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
   .evtag.zwei { color: var(--text); }
   #tagLeiste { display: none; }
-  body.tagan #wocheSeg { display: none; }
-  body.tagan #tagLeiste { display: flex; gap: 2px; }
+  body.tagan #tagLeiste { display: flex; gap: 2px; margin-top: 8px; }
   #tagLeiste button { flex: 1 1 0; min-width: 0; min-height: 62px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--text); }
   #tagLeiste small { font-size: 12px; line-height: 1.2; color: var(--muted); }
   #tagLeiste b { font-size: 17px; font-weight: 600; line-height: 1.2; }
@@ -682,9 +686,6 @@
   #tagLeiste .heute small { color: var(--text); font-weight: 700; }
   #tagLeiste button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
   #tagLeiste button[aria-pressed="true"] small { color: inherit; }
-  #woZurueck { display: none; }
-  body.tagan #woZurueck { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -10px 0 -10px -6px; padding: 0 12px 0 4px; border-radius: 12px; font-weight: 650; }
-  body.tagan #wocheTitel { display: none; } body.tagan #wocheNr { margin-left: auto; }
   body.tagan #woche { padding: 6px 10px 10px; touch-action: pan-y; }
   .tg-ganz { padding: 4px 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
   .tg-ganz .ev { min-height: 44px; }
@@ -702,10 +703,10 @@
   .bd { left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--pb) 55%, var(--line)); font-size: 14px; color: var(--text); white-space: nowrap; }
   .bd small { font-size: 13px; color: var(--muted); }
   .fr { padding: 0 9px; border-radius: 12px; text-align: left; font-size: 13px; color: var(--muted); }
-  .jetzt { left: -4px; right: 0; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--neg); pointer-events: none; z-index: 2; }
-  .jetzt::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--neg); }
+  .jetzt { left: 0; right: 0; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--neg); pointer-events: none; z-index: 2; }
+  .jetzt::before { content: ''; position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--neg); }
   #wirSub .stoss { color: var(--neg); font-weight: 600; }
-  @media (hover: hover) { .bd:not(.vorbei):hover, .fr:hover, .evtag:hover, #woZurueck:hover, #tagLeiste button:not([aria-pressed="true"]):hover { background: var(--surface-2); } .bl:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); } }
+  @media (hover: hover) { .bd:not(.vorbei):hover, .fr:hover, .evtag:hover, #tagLeiste button:not([aria-pressed="true"]):hover { background: var(--surface-2); } .bl:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); } }
   .bl:active, .bd:active, .fr:active { filter: brightness(1.1); }
   .tg.leer { margin: 4px 0 0; } .tg.leer .tg-f { left: 0; }
 
@@ -726,16 +727,15 @@
   .verbinden .btn { width: 100%; margin-top: 12px; }
   .verbinden .fehler { min-height: 22px; margin: 12px 0 0; color: var(--neg); font-size: 15px; text-align: center; }
 </style>
-<!-- Gewähltes Design schon vor dem ersten Bild anwenden, sonst blitzt das dunkle Ladebild auf. Mit ?2 und noch ohne Design: Ladebild ohne Münze -->
+<!-- Gewähltes Design schon vor dem ersten Bild anwenden, sonst blitzt das dunkle Ladebild auf. Mit ?2 und noch ohne Design: Ladebild ohne Haus -->
 <style id="designCss"></style>
 <script>try { var d = JSON.parse(localStorage.getItem('haushalt.oberflaeche')); } catch (e) { /* gesperrt */ } document.getElementById('designCss').textContent = d && d.css || (location.search === '?2' ? '.start { background: #bccfec; } .start svg { display: none; }' : '');</script>
 </head>
 <body>
 <div class="start" id="start" role="status" aria-label="Wird geladen">
   <svg viewBox="-20 -20 552 552" fill="none" aria-hidden="true">
-    <g stroke-width="62"><path stroke="#4ade9b" d="M101 256A155 155 0 0 1 256 101"/><path stroke="#cf2f3a" d="M256 101A155 155 0 0 1 411 256"/><path stroke="#84c8f3" d="M411 256A155 155 0 0 1 256 411"/><path stroke="#f3cf3f" d="M256 411A155 155 0 0 1 101 256"/></g>
-    <path stroke="var(--bg)" stroke-width="10" d="M256 60v392M60 256h392"/><circle cx="256" cy="256" r="124" fill="var(--bg)"/>
-    <path stroke="#f3f4f6" stroke-width="22" d="M312.900 223.600A62 62 0 1 0 312.900 288.400"/><path stroke="#f3f4f6" stroke-width="16" d="M181 241h107M181 271h107"/>
+    <path d="M256 122L380 234H360V364H152V234H132Z" fill="#f3f4f6" stroke="#f3f4f6" stroke-width="26" stroke-linejoin="round"/>
+    <rect x="170" y="226" width="78" height="60" rx="11" fill="#4ade9b"/><rect x="264" y="226" width="78" height="60" rx="11" fill="#cf2f3a"/><rect x="170" y="302" width="78" height="60" rx="11" fill="#f3cf3f"/><rect x="264" y="302" width="78" height="60" rx="11" fill="#84c8f3"/>
     <path class="lauf" stroke="#f3f4f6" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M436.800 104.300A236 236 0 1 1 260 20M234-8l28 28-28 28"/>
   </svg>
 </div>
@@ -817,8 +817,8 @@
     <div class="hero"><div class="label" id="wirLabel">Als Nächstes</div><div class="big" id="wirBig">Lädt …</div><div class="sub" id="wirSub"></div></div>
     <div class="wir-cols">
       <div>
-        <div class="list-head"><button type="button" id="woZurueck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Woche</button><h2 id="wocheTitel">Woche</h2><span class="sub" id="wocheNr"></span><button type="button" class="anp" id="kalBtn" aria-label="Kalender anpassen"></button></div>
-        <div class="seg" id="wocheSeg"><button type="button" class="on" data-w="0">Diese Woche</button><button type="button" data-w="1">Nächste Woche</button></div>
+        <div class="list-head"><h2 id="wocheTitel">Woche</h2><span class="sub" id="wocheNr"></span><button type="button" class="anp" id="kalBtn" aria-label="Kalender anpassen"></button></div>
+        <div class="seg" id="wocheSeg"><button type="button" data-w="tag">Heute</button><button type="button" class="on" data-w="0">Diese Woche</button><button type="button" data-w="1">Nächste Woche</button></div>
         <div class="seg" id="tagLeiste" role="group" aria-label="Tag wählen"></div>
         <div class="list" id="woche"></div>
       </div>
@@ -894,6 +894,7 @@
       <label class="budget-in" id="wirBisZ"><span>Bis einschließlich</span><input type="date" id="wirBis"></label>
       <div class="budget-in zeit" id="wirZeitZ"><span>Uhrzeit</span><input type="time" id="wirZeit" aria-label="Beginn"><em>bis</em><input type="time" id="wirEnde" aria-label="Ende"></div>
     </div>
+    <div id="wirStoss" role="status"></div>
     <p class="set-note" id="wirNote"></p>
   </div>
   <div id="wirMerk">
@@ -981,7 +982,7 @@
 
 <div class="verbinden hidden" id="verbinden">
   <form id="vbForm" autocomplete="off">
-    <img src="icon-192.png" alt="">
+    <img src="haus-192.png" alt="">
     <h2>Gerät hinzufügen</h2>
     <input id="vbCode" aria-label="Code" placeholder="XXXXX-XXXXX" maxlength="14" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
     <button class="btn primary" id="vbKnopf" type="submit">Verbinden</button>

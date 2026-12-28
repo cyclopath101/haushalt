@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Haushalt",
-  "short_name": "Haushalt",
+  "name": "Zuhause",
+  "short_name": "Zuhause",
   "lang": "de",
   "start_url": "./?2",
   "scope": "./",
@@ -10,25 +10,25 @@
   "theme_color": "#bccfec",
   "icons": [
     {
-      "src": "icon2-192.png",
+      "src": "haus2-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon2-192.png",
+      "src": "haus2-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icon2-512.png",
+      "src": "haus2-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon2-512.png",
+      "src": "haus2-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
