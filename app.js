@@ -774,7 +774,7 @@
 
   $('prev').addEventListener('click', () => step(-1));
   $('next').addEventListener('click', () => step(1));
-  $('refresh').addEventListener('click', () => { load(S.key); if (S.view === 'wir') loadWir(); loadHistory(S.view !== 'history'); loadFix(S.view !== 'fix'); });
+  $('refresh').addEventListener('click', () => { load(S.key); loadWir(S.view !== 'wir'); loadHistory(S.view !== 'history'); loadFix(S.view !== 'fix'); });
 
   function shiftKey(key, delta) {
     let [y, m] = key.split('-').map(Number); m += delta;
@@ -1313,13 +1313,18 @@
   const HAKEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l5 5L19.500 7"/></svg>';
   const hak = m => `<button type="button" class="hak" role="checkbox" aria-checked="${!!m.fertig}" data-hak="${esc(m.id)}" aria-label="${esc(m.text)} erledigt">${HAKEN}</button>`;
 
-  async function loadWir() {
-    setSync('busy');
-    try { zeigeWir(await call('apiGetPlaner')); setSync('ok'); }
-    catch (e) { setSync('err'); if (!W.d) $('wirBig').textContent = 'Nicht geladen'; toast(errMsg(e), true); }
+  let wirNr = 0;
+  async function loadWir(silent) {
+    const nr = ++wirNr;
+    if (!silent) setSync('busy');
+    try {
+      const d = await call('apiGetPlaner');
+      if (nr === wirNr) zeigeWir(d); // sonst gibt es inzwischen einen neueren Stand
+      if (!silent) setSync('ok');
+    } catch (e) { if (silent || nr !== wirNr) return; setSync('err'); if (!W.d) $('wirBig').textContent = 'Nicht geladen'; toast(errMsg(e), true); }
   }
   /** Änderungen an der Merkliste kommen ohne Termine zurück, die bleiben dann stehen. */
-  function zeigeWir(d) { W.d = { ...W.d, ...d }; renderKopf(); renderWoche(); renderMerk(); }
+  function zeigeWir(d) { wirNr++; W.d = { ...W.d, ...d }; renderKopf(); renderWoche(); renderMerk(); }
 
   /** Überfälliges steht nur in der Merkliste, oben führt ein Knopf dorthin. */
   const ueberfaellig = m => !m.fertig && !!m.datum && m.datum < W.d.heute;
@@ -1750,7 +1755,7 @@
   async function start() {
     const fertig = () => $('start').classList.add('fertig');
     const spaetestens = setTimeout(fertig, 20000); // hängt eine Abfrage, geht es trotzdem weiter
-    await Promise.all([load(null), loadHistory(true), loadFix(true)]);
+    await Promise.all([load(null), loadHistory(true), loadFix(true), loadWir(true)]);
     clearTimeout(spaetestens); fertig();
   }
   window.addEventListener('DOMContentLoaded', () => { placePie();
