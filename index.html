@@ -555,38 +555,8 @@
   #mitZ span { white-space: normal; min-width: 0; line-height: 1.3; } #mitZ .nb { white-space: nowrap; }
   #mitZ small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
   /* ───── Planer ───── */
-  #view-wir, #wirSheet, #kalListe { --p1: #6bb8f5; --p2: #f0b35a; --pb: #4ade9b; --pu: #f472b6; --pl: #a78bfa; --px: #969ba5; }
-  .p1 { --c: var(--p1); } .p2 { --c: var(--p2); } .pb { --c: var(--pb); } .pu { --c: var(--pu); } .pl { --c: var(--pl); } .px { --c: var(--px); }
   #view-wir .hero .big { font-size: 32px; line-height: 1.12; padding-bottom: .14em; margin-bottom: -.14em; letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .wer { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); white-space: nowrap; }
-  .wer::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
-  #wocheSeg { flex: none; }
-  #wocheSeg button { height: 40px; flex: 1 1 auto; padding: 0 4px; white-space: nowrap; }
-  #woche { margin-top: 10px; }
-  .tag { display: flex; align-items: stretch; }
-  .tag + .tag { border-top: 1px solid var(--line); }
-  .tag > .d { flex: none; width: 58px; padding: 12px 0; display: flex; flex-direction: column; align-items: center; align-self: flex-start; border-radius: 12px; }
-  .tag .d small { font-size: 12px; line-height: 1.2; color: var(--muted); }
-  .tag .d b { min-width: 30px; height: 30px; padding: 0 4px; display: grid; place-items: center; border-radius: 10px; font-size: 17px; font-weight: 600; }
-  .tag .d small:only-child { padding-top: 6px; white-space: nowrap; } .tag.leer .d small:only-child { padding: 0; }
-  .tag.heute .d b { background: var(--text); color: var(--bg); }
-  .tag.heute .d small { color: var(--text); font-weight: 600; }
-  .tag.vorbei > * { opacity: .5; }
-  .tag .e { flex: 1; min-width: 0; padding: 8px 8px 8px 0; display: flex; flex-direction: column; gap: 2px; justify-content: center; }
-  .tag.leer > .d { width: auto; min-width: 58px; height: 44px; padding: 0 2px; flex-direction: row; gap: 3px; justify-content: center; align-self: center; white-space: nowrap; }
-  .tag.leer .d b { min-width: 0; height: auto; padding: 0; font-size: 14px; color: var(--muted); }
-  .tag.leer.heute .d b { padding: 3px 6px; border-radius: 8px; color: var(--bg); }
-  .tag.leer .e { padding: 0 8px 0 0; }
-  .hinweis { font-size: 13px; color: var(--muted); padding: 4px 8px 2px; }
-  .ev { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border-radius: 12px; text-align: left; }
-  .ev > i { flex: none; align-self: stretch; width: 4px; border-radius: 3px; background: var(--c); }
-  .ev .t { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
-  .ev .t small { display: block; font-size: 13px; color: var(--muted); }
-  .ev .t small span { white-space: nowrap; }
-  button.ev:active, .frei:active, .tag .d:active { background: var(--surface-2); }
-  .frei { width: 100%; min-height: 44px; padding: 0 8px; border-radius: 12px; text-align: left; font-size: 14px; color: var(--faint); }
   .hak { flex: none; width: 44px; height: 44px; margin: -6px 0 -6px -8px; display: grid; place-items: center; border-radius: 12px; }
-  .ev .hak { margin: -6px -11px -6px -11px; }
   .hak::before { content: ''; grid-area: 1/1; width: 22px; height: 22px; border-radius: 8px; border: 2px solid var(--faint); }
   .hak svg { grid-area: 1/1; width: 14px; height: 14px; color: var(--bg); visibility: hidden; }
   .hak[aria-checked="true"]::before { background: var(--food); border-color: var(--food); }
@@ -601,37 +571,13 @@
   .mk .art { flex: none; margin-left: 10px; font-size: 13px; color: var(--muted); }
   .mk.fertig .t { color: var(--faint); text-decoration: line-through; }
   #wirSub .carry { margin-left: 0; }
-  .kk { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
-  .kk + .kk { margin-top: 8px; }
-  .kk-z { display: flex; align-items: center; gap: 10px; padding-right: 14px; }
-  .kk-n { flex: 1; min-width: 0; min-height: 58px; display: flex; align-items: center; gap: 10px; padding: 8px 0 8px 14px; text-align: left; border-radius: 16px; }
-  .kk-n > i { flex: none; width: 10px; height: 10px; border-radius: 4px; background: var(--c); }
-  .kk-n > span { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
-  .kk-n small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
-  .kk-n svg { flex: none; color: var(--muted); transition: transform .18s; }
-  .kk-n[aria-expanded="true"] svg { transform: rotate(180deg); }
-  .kk.aus .kk-n > span { color: var(--muted); } .kk.aus .kk-n > i { opacity: .4; }
-  .kk-m { padding: 2px 14px 14px; }
-  .kk-m .chips { --c: var(--text); --soft: var(--surface-2); flex-wrap: wrap; padding: 0; }
-  .kk-m .chip { height: 40px; border-radius: 14px; } .kk-m .chip.on { background: var(--text); color: var(--bg); }
-  .kk-f { display: flex; margin: 8px -8px 0; }
-  .kk-f button { flex: 1; max-width: 48px; height: 44px; display: grid; place-items: center; }
-  .kk-f button::before { content: ''; width: 24px; height: 24px; border-radius: 9px; background: var(--c); }
-  .kk-f button[aria-checked="true"]::before { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
-  .kk-s { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin-top: 4px; font-size: 15px; }
-  @media (prefers-reduced-motion: reduce) { .kk-n svg { transition: none; } }
   #wirSheet { --c: var(--text); --soft: var(--surface-2); }
-  #wirSheet .seg { margin-bottom: 14px; }
   #wirSheet .felder { margin-top: 10px; }
   #wirSheet .budget-in { height: 54px; }
-  #wirSheet .budget-in.zeit { padding-right: 10px; }
   #wirSheet .budget-in input { width: auto; font-size: 16px; font-weight: 600; color-scheme: dark; }
-  #wirSheet .budget-in input[type=time] { width: 84px; }
-  #wirSheet .budget-in em { color: var(--muted); font-style: normal; }
   #wirSheet .chip { height: 40px; border-radius: 14px; display: inline-flex; align-items: center; gap: 7px; }
-  #wirSheet .chip i { width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
   #wirSheet .chip.on { background: var(--text); color: var(--bg); }
-  #wirWer, #wirArt { flex-wrap: wrap; }
+  #wirArt { flex-wrap: wrap; }
   #wirDatZ .budget-in + .budget-in { margin-top: 10px; }
   #wirSheet .text-in + .text-in { margin-top: 10px; }
   .schalter { flex: none; width: 48px; height: 28px; border-radius: 14px; background: var(--surface-2); padding: 3px; }
@@ -662,53 +608,13 @@
     .tabbar .seg [data-view] svg { display: none; }
     #view-wir .hero { padding-top: 14px; }
     #view-wir .hero .big { font-size: 40px; }
-    .wir-cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
-    .wir-cols .list-head { margin-top: 6px; height: 40px; align-items: center; }
+    #view-wir .list-head { margin-top: 6px; height: 40px; align-items: center; }
     #artChips { overflow: visible; flex-wrap: wrap; }
   }
-  @media (hover: hover) { button.ev:hover, .frei:hover, button.d:hover { background: var(--surface-2); } #artChips .chip.on:hover, #wirSheet .chip.on:hover { color: var(--bg); } }
+  @media (hover: hover) { #artChips .chip.on:hover, #wirSheet .chip.on:hover { color: var(--bg); } }
   @media (prefers-reduced-motion: reduce) { .schalter::before { transition: none; } }
   #view-wir .hero .big.lang { font-size: 24px; line-height: 1.2; }
   @media (min-width: 960px) { #view-wir .hero .big.lang { font-size: 30px; } }
-  #wirStoss > div { display: flex; gap: 10px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--offen-soft); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-  #wirStoss i { flex: none; width: 4px; border-radius: 3px; background: var(--c); }
-  #wirStoss small { display: block; margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
-  /* ───── Planer: Tagesansicht ───── */
-  .evtag { align-self: flex-start; min-height: 36px; margin: 0 0 4px 14px; padding: 0 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-  .evtag.zwei { color: var(--text); }
-  #tagLeiste { display: none; }
-  body.tagan #tagLeiste { display: flex; gap: 2px; margin-top: 8px; }
-  #tagLeiste button { flex: 1 1 0; min-width: 0; min-height: 62px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--text); }
-  #tagLeiste small { font-size: 12px; line-height: 1.2; color: var(--muted); }
-  #tagLeiste b { font-size: 17px; font-weight: 600; line-height: 1.2; }
-  #tagLeiste .pkt { display: flex; gap: 3px; height: 6px; margin-top: 2px; }
-  #tagLeiste .pkt i { width: 6px; height: 6px; border-radius: 3px; background: var(--c); }
-  #tagLeiste .heute small { color: var(--text); font-weight: 700; }
-  #tagLeiste button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
-  #tagLeiste button[aria-pressed="true"] small { color: inherit; }
-  body.tagan #woche { padding: 6px 10px 10px; touch-action: pan-y; }
-  .tg-ganz { padding: 4px 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
-  .tg-ganz .ev { min-height: 44px; }
-  .tg-kopf { display: grid; grid-template-columns: 1fr 1fr; margin-left: 48px; }
-  .tg-kopf span { display: flex; align-items: center; gap: 6px; padding: 8px 0 8px 8px; font-size: 14px; font-weight: 600; }
-  .tg-kopf span::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
-  .tg { position: relative; margin: 8px 0 6px; }
-  .tg-z { position: absolute; left: 0; width: 42px; text-align: right; font-size: 12px; line-height: 16px; margin-top: -8px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .tg-f { position: absolute; left: 48px; right: 0; top: 0; }
-  .tg-f > * { position: absolute; }
-  .bl { padding: 6px 9px; border-radius: 12px; text-align: left; background: color-mix(in srgb, var(--c) 24%, var(--surface)); line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; display: flex; flex-direction: column; justify-content: flex-start; }
-  .bl b { font-size: 15px; font-weight: 600; }
-  .bl small { font-size: 13px; color: var(--text); opacity: .78; } .bl small span { white-space: nowrap; }
-  .bl.vorbei, .bd.vorbei { opacity: .5; }
-  .bd { left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--pb) 55%, var(--line)); font-size: 14px; color: var(--text); white-space: nowrap; }
-  .bd small { font-size: 13px; color: var(--muted); }
-  .fr { padding: 0 9px; border-radius: 12px; text-align: left; font-size: 13px; color: var(--muted); }
-  .jetzt { left: 0; right: 0; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--neg); pointer-events: none; z-index: 2; }
-  .jetzt::before { content: ''; position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: var(--neg); }
-  #wirSub .stoss { color: var(--neg); font-weight: 600; }
-  @media (hover: hover) { .bd:not(.vorbei):hover, .fr:hover, .evtag:hover, #tagLeiste button:not([aria-pressed="true"]):hover { background: var(--surface-2); } .bl:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); } }
-  .bl:active, .bd:active, .fr:active { filter: brightness(1.1); }
-  .tg.leer { margin: 4px 0 0; } .tg.leer .tg-f { left: 0; }
 
   /* Installierte App: Platz für Uhrzeit und Kamera am oberen Rand */
   .app { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
@@ -812,22 +718,12 @@
     <div class="fx-top" id="fixHead"></div>
     <div class="fx-cols"><div id="fixLeft"></div><div id="fixSlot"></div></div>
   </section>
-  <!-- Planer: Woche aus dem Google Kalender und gemeinsame Merkliste -->
+  <!-- Planer: gemeinsame Merkliste -->
   <section id="view-wir" class="hidden">
     <div class="hero"><div class="label" id="wirLabel">Als Nächstes</div><div class="big" id="wirBig">Lädt …</div><div class="sub" id="wirSub"></div></div>
-    <div class="wir-cols">
-      <div>
-        <div class="list-head"><h2 id="wocheTitel">Woche</h2><span class="sub" id="wocheNr"></span><button type="button" class="anp" id="kalBtn" aria-label="Kalender anpassen"></button></div>
-        <div class="seg" id="wocheSeg"><button type="button" data-w="tag">Heute</button><button type="button" class="on" data-w="0">Diese Woche</button><button type="button" data-w="1">Nächste Woche</button></div>
-        <div class="seg" id="tagLeiste" role="group" aria-label="Tag wählen"></div>
-        <div class="list" id="woche"></div>
-      </div>
-      <div>
-        <div class="list-head"><h2>Merkliste</h2><span id="merkZahl"></span></div>
-        <div class="chips" id="artChips"></div>
-        <div class="list" id="merk"></div>
-      </div>
-    </div>
+    <div class="list-head"><h2>Merkliste</h2><span id="merkZahl"></span></div>
+    <div class="chips" id="artChips"></div>
+    <div class="list" id="merk"></div>
   </section>
 </div>
 
@@ -884,29 +780,14 @@
   <button type="button" class="icon-btn sheet-x" id="wirZu" aria-label="Schließen">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
-  <div class="seg" id="wirTyp"><button type="button" data-t="termin">Termin</button><button type="button" data-t="merk">Merkliste</button></div>
-  <input id="wirText" class="text-in" maxlength="120" enterkeyhint="done" aria-label="Text">
-  <div id="wirTermin">
-    <div class="chips" id="wirWer" role="group" aria-label="Für wen"></div>
-    <div class="felder">
-      <label class="budget-in"><span id="wirVonName">Am</span><input type="date" id="wirVon"></label>
-      <div class="budget-in"><span id="wirGanzName">Ganztägig</span><button type="button" class="schalter" id="wirGanz" role="switch" aria-labelledby="wirGanzName"></button></div>
-      <label class="budget-in" id="wirBisZ"><span>Bis einschließlich</span><input type="date" id="wirBis"></label>
-      <div class="budget-in zeit" id="wirZeitZ"><span>Uhrzeit</span><input type="time" id="wirZeit" aria-label="Beginn"><em>bis</em><input type="time" id="wirEnde" aria-label="Ende"></div>
-    </div>
-    <div id="wirStoss" role="status"></div>
-    <p class="set-note" id="wirNote"></p>
-  </div>
-  <div id="wirMerk">
-    <div class="chips" id="wirArt" role="group" aria-label="Art"></div>
-    <input id="wirNotiz" class="text-in" style="margin-top:10px" placeholder="Notiz oder Link (freiwillig)" maxlength="300" enterkeyhint="done" aria-label="Notiz">
-    <div class="felder" id="wirDatZ"><label class="budget-in"><span>Fällig am (freiwillig)</span><input type="date" id="wirDat"></label><label class="budget-in" id="wirUhrZ"><span>Uhrzeit (freiwillig)</span><input type="time" id="wirUhr"></label></div>
-  </div>
-  <div class="actions" id="wirKnoepfe">
+  <input id="wirText" class="text-in" maxlength="120" placeholder="Was wollt ihr euch merken?" enterkeyhint="done" aria-label="Text">
+  <div class="chips" id="wirArt" role="group" aria-label="Art"></div>
+  <input id="wirNotiz" class="text-in" style="margin-top:10px" placeholder="Notiz oder Link (freiwillig)" maxlength="300" enterkeyhint="done" aria-label="Notiz">
+  <div class="felder" id="wirDatZ"><label class="budget-in"><span>Fällig am (freiwillig)</span><input type="date" id="wirDat"></label><label class="budget-in" id="wirUhrZ"><span>Uhrzeit (freiwillig)</span><input type="time" id="wirUhr"></label></div>
+  <div class="actions">
     <button type="button" class="btn danger" id="wirDel" aria-label="Löschen">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
     </button>
-    <button type="button" class="btn neben" id="wirPlan">Termin planen</button>
     <button type="submit" class="btn primary">Speichern</button>
   </div>
 </form>
@@ -926,12 +807,11 @@
     <div class="kosten" id="pushRest">
       <div id="pushListe"></div>
       <h4>Zeit und Test</h4>
-      <label class="budget-in"><span>Tägliche Uhrzeit<small>Für Überblick, Vortag und Erinnerungen ohne Uhrzeit</small></span><input type="time" id="pushUhr"></label>
+      <label class="budget-in"><span>Tägliche Uhrzeit<small>Für Vortag und Erinnerungen ohne Uhrzeit</small></span><input type="time" id="pushUhr"></label>
       <button type="button" class="btn neben" id="pushTest">Testnachricht senden</button>
       <p class="set-note">Gilt nur für dieses Gerät.</p>
     </div>
   </div>
-  <div data-p="kal"><div class="kosten" id="kalListe"></div><p class="set-note">Gilt für euch beide. Neue Google Kalender erscheinen hier von selbst.</p></div>
   <div data-p="ober" id="oberListe" role="radiogroup" aria-label="Nutzeroberfläche"></div>
   <div data-p="ausgleich">
     <div class="amount-wrap" id="ausWrap"><input id="ausAmount" class="num" inputmode="decimal" placeholder="0,00" enterkeyhint="next" aria-label="Betrag"><span>€</span></div>

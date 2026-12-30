@@ -107,7 +107,7 @@
   function zurueck() {
     const el = id => document.getElementById(id), offen = id => el(id).classList.contains('open');
     if (offen('setSheet') && !el('setBack').classList.contains('hidden')) return el('setBack').click();
-    if (['monthMenu', 'setSheet', 'sheet', 'pieModal', 'wirSheet'].some(offen) || (document.body.classList.contains('wir') && document.body.classList.contains('tagan'))) return document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    if (['monthMenu', 'setSheet', 'sheet', 'pieModal', 'wirSheet'].some(offen)) return document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     const start = document.querySelector('#viewSeg [data-view="month"]');
     if (!start.classList.contains('on')) start.click();
   }
