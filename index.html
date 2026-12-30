@@ -446,6 +446,7 @@
 
   /* ───── Desktop: gleiche App, ab 960 px Breite anders angeordnet (Grenze auch in WIDE im Skript) ───── */
   @media (min-width: 960px) {
+    html { overflow-y: scroll; } /* sonst springt die Seite beim Reiterwechsel */
     .app { max-width: 1240px; padding: 0 32px 48px; }
     .top { position: sticky; top: 0; z-index: 10; height: 76px; justify-content: flex-start; gap: 4px; background: var(--bg); }
     .month-nav { order: -1; margin-left: -8px; }
@@ -617,7 +618,8 @@
   @media (min-width: 960px) { #view-wir .hero .big.lang { font-size: 30px; } }
 
   /* Installierte App: Platz für Uhrzeit und Kamera am oberen Rand */
-  .app { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .app { padding-top: env(safe-area-inset-top, 0px); }
+  @media (max-width: 959px) { .app { padding-top: calc(12px + env(safe-area-inset-top, 0px)); } }
   @media (max-width: 959px) { .pie-head { padding-top: calc(12px + env(safe-area-inset-top, 0px)); } }
   @media (max-width: 959px) { .toast { top: calc(14px + env(safe-area-inset-top, 0px)); } .toast:not(.show) { transform: translate(-50%, -160px); } }
   .verbinden { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: grid; place-items: center; overflow-y: auto;
@@ -733,7 +735,7 @@
       <button class="on" data-view="month"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-5h4v5"/></svg><span>Übersicht</span></button>
       <button data-view="history"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/></svg><span>Verlauf</span></button>
       <button data-view="fix"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Fixkosten</span></button>
-      <button data-view="wir"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4M8 15h3"/></svg><span>Planer</span></button>
+      <button data-view="wir"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4M8 15h3"/></svg><span>Notizen</span></button>
       <button type="button" id="gear" aria-label="Einstellungen" title="Einstellungen">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.17-2.8H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.08-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
@@ -774,7 +776,7 @@
   </div>
 </form>
 
-<form class="sheet" id="wirSheet" autocomplete="off" aria-label="Eintrag im Planer">
+<form class="sheet" id="wirSheet" autocomplete="off" aria-label="Eintrag in den Notizen">
   <div class="grab"></div>
   <h3 id="wirTitel" aria-live="polite">Neuer Eintrag</h3>
   <button type="button" class="icon-btn sheet-x" id="wirZu" aria-label="Schließen">

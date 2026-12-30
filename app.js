@@ -1300,7 +1300,7 @@
   // ───────── Planer ─────────
   // Die Merkliste steht nur im Sheet. Tage sind überall Texte wie "2026-12-28".
   const W = { d: null, art: '', edit: null, merkArt: 'Idee' };
-  const ARTEN = ['Idee', 'Urlaub', 'Erinnerung'], MEHRZAHL = { Idee: 'Ideen', Urlaub: 'Urlaub', Erinnerung: 'Erinnerungen' };
+  const ARTEN = ['Idee', 'Erinnerung'], MEHRZAHL = { Idee: 'Ideen', Erinnerung: 'Erinnerungen' };
   const tagD = k => new Date(k + 'T12:00:00Z');
   const plusTage = (k, n) => new Date(tagD(k).getTime() + n * 864e5).toISOString().slice(0, 10);
   const tagText = (k, o) => tagD(k).toLocaleDateString('de-DE', { timeZone: 'UTC', ...o });
